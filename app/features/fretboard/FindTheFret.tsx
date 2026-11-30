@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePitchDetector } from "./usePitchDetector";
+import { useAudioInputs } from "./useAudioInputs";
 
 const STRINGS = ["E", "A", "D", "G", "B", "e"] as const;
 type StringName = (typeof STRINGS)[number];
@@ -7,6 +8,8 @@ type StringName = (typeof STRINGS)[number];
 const NOTES = [
   "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
 ] as const;
+
+const INPUT_STORAGE_KEY = "metrodrum:fretboard-input";
 
 function pickRandom<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -18,11 +21,43 @@ export default function FindTheFret() {
   );
   const [current, setCurrent] = useState<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
   const [listen, setListen] = useState(false);
+  const [deviceId, setDeviceId] = useState("");
+  const { inputs, refresh } = useAudioInputs();
 
   const activeStrings = useMemo(() => STRINGS.filter(s => selected[s]), [selected]);
 
   const started = current !== null;
-  const { note: detectedNote, error: micError } = usePitchDetector(listen && started);
+  const { note: detectedNote, error: micError, listening } = usePitchDetector(
+    listen && started,
+    deviceId,
+  );
+
+  // Restore the remembered input after mount so SSR output stays stable.
+  useEffect(() => {
+    const saved = window.localStorage.getItem(INPUT_STORAGE_KEY);
+    if (saved) setDeviceId(saved);
+  }, []);
+
+  // Device labels only appear once mic permission is granted; refresh then.
+  useEffect(() => {
+    if (listening) refresh();
+  }, [listening, refresh]);
+
+  // Selected device is gone (e.g. interface unplugged) — back to system default.
+  useEffect(() => {
+    if (!listening || !deviceId) return;
+    const available = inputs.filter(d => d.deviceId);
+    if (available.length > 0 && !available.some(d => d.deviceId === deviceId)) {
+      setDeviceId("");
+      window.localStorage.removeItem(INPUT_STORAGE_KEY);
+    }
+  }, [listening, inputs, deviceId]);
+
+  const chooseInput = (id: string) => {
+    setDeviceId(id);
+    if (id) window.localStorage.setItem(INPUT_STORAGE_KEY, id);
+    else window.localStorage.removeItem(INPUT_STORAGE_KEY);
+  };
 
   const targetPc = current ? NOTES.indexOf(current.note) : null;
   const isMatch = detectedNote !== null && targetPc !== null && detectedNote.midi % 12 === targetPc;
@@ -97,6 +132,25 @@ export default function FindTheFret() {
           />
           Listen to microphone
         </label>
+
+        {listen && (
+          <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 ml-6">
+            <span className="text-gray-500 dark:text-gray-400">Input</span>
+            <select
+              value={deviceId}
+              onChange={e => chooseInput(e.target.value)}
+              aria-label="Audio input device"
+              className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 py-1.5 text-sm text-gray-700 dark:text-gray-200"
+            >
+              <option value="">System default</option>
+              {inputs.filter(d => d.deviceId).map(d => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {/* Prompt */}
@@ -132,7 +186,7 @@ export default function FindTheFret() {
                 </span>
               ) : (
                 <span className="text-sm text-gray-400 dark:text-gray-500">
-                  Listening…
+                  {listening ? "Listening…" : "Connecting…"}
                 </span>
               )}
             </div>

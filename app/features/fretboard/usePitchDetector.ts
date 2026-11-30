@@ -15,15 +15,17 @@ const MAX_FREQ = 1500;
 const STABLE_FRAMES = 3;
 const SILENT_FRAMES = 5;
 
-export function usePitchDetector(enabled: boolean) {
+export function usePitchDetector(enabled: boolean, deviceId = "") {
   const [note, setNote] = useState<DetectedNote | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [listening, setListening] = useState(false);
   const lastMidiRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!enabled) {
       setNote(null);
       setError(null);
+      setListening(false);
       lastMidiRef.current = null;
       return;
     }
@@ -88,9 +90,27 @@ export function usePitchDetector(enabled: boolean) {
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error("Microphone not supported in this browser.");
         }
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        });
+        const audio: MediaTrackConstraints = {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        };
+        if (deviceId) audio.deviceId = { exact: deviceId };
+
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio });
+        } catch (e) {
+          // The selected input vanished (e.g. interface unplugged) — fall back to
+          // the system default rather than failing to listen at all.
+          const overconstrained =
+            deviceId &&
+            e instanceof DOMException &&
+            (e.name === "OverconstrainedError" || e.name === "NotFoundError");
+          if (!overconstrained) throw e;
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          });
+        }
         if (cancelled) {
           stream.getTracks().forEach(t => t.stop());
           return;
@@ -107,10 +127,14 @@ export function usePitchDetector(enabled: boolean) {
         detector.clarityThreshold = CLARITY_THRESHOLD;
         detector.minVolumeDecibels = MIN_VOLUME_DB;
 
+        if (cancelled) return;
+        setListening(true);
+
         const buf = new Float32Array(analyser.fftSize);
         loop(analyser, detector, buf, ctx.sampleRate);
       } catch (e) {
         if (!cancelled) {
+          setListening(false);
           setError(e instanceof Error ? e.message : String(e));
         }
       }
@@ -126,8 +150,9 @@ export function usePitchDetector(enabled: boolean) {
       lastMidiRef.current = null;
       setNote(null);
       setError(null);
+      setListening(false);
     };
-  }, [enabled]);
+  }, [enabled, deviceId]);
 
-  return { note, error };
+  return { note, error, listening };
 }
