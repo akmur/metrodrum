@@ -291,7 +291,7 @@ export default function FindTheFret() {
             </select>
           </label>
           <button
-            onClick={() => speak("A. Bee. See. Dee. Ee. Eff. Gee.", () => {}, voiceURI || null)}
+            onClick={() => speak("Aa. Bee. See. Dee. Ee. Eff. Gee.", () => {}, voiceURI || null)}
             className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:border-[#333847] dark:text-gray-200 dark:hover:bg-gray-800"
           >
             Test voice
