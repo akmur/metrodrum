@@ -8,8 +8,10 @@ export interface DetectedNote {
 
 const CLARITY_THRESHOLD = 0.95;
 const MIN_VOLUME_DB = -35;
-// Guitar range guard: reject mains hum (~50/60 Hz) and high-frequency noise.
-const MIN_FREQ = 60;
+// Range guard: reject mains hum (~50/60 Hz) and high-frequency noise.
+// Bass goes down to ~41 Hz (low E), so its floor is lower and its window longer.
+const MIN_FREQ_GUITAR = 60;
+const MIN_FREQ_BASS = 35;
 const MAX_FREQ = 1500;
 // Hysteresis: how many consecutive frames must agree before we show/clear a note.
 const STABLE_FRAMES = 3;
@@ -19,7 +21,12 @@ const SILENT_FRAMES = 5;
  * Detects the pitch of a live input stream. The stream is owned by
  * `InputProvider` so monitoring and detection share the same device.
  */
-export function usePitchDetector(enabled: boolean, stream: MediaStream | null) {
+export function usePitchDetector(
+  enabled: boolean,
+  stream: MediaStream | null,
+  instrument: "guitar" | "bass" = "guitar",
+) {
+  const MIN_FREQ = instrument === "bass" ? MIN_FREQ_BASS : MIN_FREQ_GUITAR;
   const [note, setNote] = useState<DetectedNote | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lastMidiRef = useRef<number | null>(null);
@@ -90,7 +97,7 @@ export function usePitchDetector(enabled: boolean, stream: MediaStream | null) {
       ctx = new AudioContext({ latencyHint: 0 });
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
+      analyser.fftSize = instrument === "bass" ? 4096 : 2048;
       source.connect(analyser);
 
       const detector = PitchDetector.forFloat32Array(analyser.fftSize);
@@ -113,7 +120,7 @@ export function usePitchDetector(enabled: boolean, stream: MediaStream | null) {
       setNote(null);
       setError(null);
     };
-  }, [enabled, stream]);
+  }, [enabled, stream, instrument, MIN_FREQ]);
 
   return { note, error };
 }
