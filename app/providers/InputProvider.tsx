@@ -57,7 +57,7 @@ interface InputContextValue {
   namError: string | null;
   loadNamFile: (file: File) => Promise<void>;
   clearNam: () => void;
-  /** NAM input / output trim in dB. */
+  /** NAM input / output trim and noise-gate threshold, in dB. */
   namLevels: NamLevels;
   setNamLevels: (levels: NamLevels) => void;
   /** Consumers (e.g. pitch detection) ask for the input stream while in use. */
@@ -66,8 +66,8 @@ interface InputContextValue {
 }
 
 export type NamStatus = "idle" | "loading" | "ready" | "error";
-export interface NamLevels { inputDb: number; outputDb: number }
-const DEFAULT_NAM_LEVELS: NamLevels = { inputDb: 0, outputDb: 0 };
+export interface NamLevels { inputDb: number; outputDb: number; gateDb: number }
+const DEFAULT_NAM_LEVELS: NamLevels = { inputDb: 0, outputDb: 0, gateDb: -60 };
 
 const InputCtx = createContext<InputContextValue | null>(null);
 
@@ -112,7 +112,11 @@ export function InputProvider({ children }: { children: ReactNode }) {
     try {
       const raw = JSON.parse(window.localStorage.getItem(NAM_LEVELS_KEY) ?? "null");
       if (raw && Number.isFinite(raw.inputDb) && Number.isFinite(raw.outputDb)) {
-        setNamLevelsState({ inputDb: raw.inputDb, outputDb: raw.outputDb });
+        setNamLevelsState({
+          inputDb: raw.inputDb,
+          outputDb: raw.outputDb,
+          gateDb: Number.isFinite(raw.gateDb) ? raw.gateDb : DEFAULT_NAM_LEVELS.gateDb,
+        });
       }
     } catch { /* ignore */ }
     loadStoredNamModel().then(m => { if (m) setNamModel(m); }).catch(() => {});
@@ -273,7 +277,7 @@ export function InputProvider({ children }: { children: ReactNode }) {
         }
         namChainRef.current = chain;
         disposeNam = chain.dispose;
-        chain.setLevels(namLevelsRef.current.inputDb, namLevelsRef.current.outputDb);
+        chain.setLevels(namLevelsRef.current.inputDb, namLevelsRef.current.outputDb, namLevelsRef.current.gateDb);
         chain.output.connect(gain);
         const model = namModelRef.current;
         if (model) chain.loadModel(model.json);
@@ -320,7 +324,7 @@ export function InputProvider({ children }: { children: ReactNode }) {
 
   // Level changes apply live.
   useEffect(() => {
-    namChainRef.current?.setLevels(namLevels.inputDb, namLevels.outputDb);
+    namChainRef.current?.setLevels(namLevels.inputDb, namLevels.outputDb, namLevels.gateDb);
   }, [namLevels]);
 
   // Volume changes apply to the live graph without restarting the stream.

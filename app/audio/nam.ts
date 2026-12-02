@@ -7,6 +7,8 @@ export const NAM_SAMPLE_RATE = 48000;
 /** NAM's own loudness target: models are levelled to this so they sit together. */
 const TARGET_LOUDNESS_DB = -18;
 const NAM_REVERB = 0.2;
+/** Gate slider value that means "off". */
+export const GATE_OFF_DB = -80;
 
 /* ---------- worklet + wasm loading ---------- */
 
@@ -103,8 +105,8 @@ export interface NamChain {
   output: AudioNode;
   loadModel: (json: string) => void;
   clearModel: () => void;
-  /** Input and output trim in dB. */
-  setLevels: (inputDb: number, outputDb: number) => void;
+  /** Input and output trim in dB, and the noise-gate threshold in dB (GATE_OFF_DB or lower = off). */
+  setLevels: (inputDb: number, outputDb: number, gateDb: number) => void;
   dispose: () => void;
 }
 
@@ -161,9 +163,10 @@ export async function createNamChain(
       comp.gain.value = 1;
       node.port.postMessage({ type: "clearModel" });
     },
-    setLevels: (inputDb, outputDb) => {
+    setLevels: (inputDb, outputDb, gateDb) => {
       inTrim.gain.setTargetAtTime(dbToGain(inputDb), ctx.currentTime, 0.01);
       outTrim.gain.setTargetAtTime(dbToGain(outputDb), ctx.currentTime, 0.01);
+      node.port.postMessage({ type: "gate", thresholdDb: gateDb });
     },
     dispose: () => {
       node.port.onmessage = null;

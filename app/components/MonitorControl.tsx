@@ -199,6 +199,22 @@ export default function MonitorControl() {
                 <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">{namLevels.inputDb > 0 ? "+" : ""}{namLevels.inputDb} dB</span>
               </label>
               <label className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
+                <span className="w-10 text-gray-500 dark:text-gray-400">Gate</span>
+                <input
+                  type="range"
+                  min={-80}
+                  max={-30}
+                  step={1}
+                  value={namLevels.gateDb}
+                  onChange={e => setNamLevels({ ...namLevels, gateDb: Number(e.target.value) })}
+                  aria-label="Noise gate threshold"
+                  className="min-w-0 flex-1 accent-indigo-500"
+                />
+                <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">
+                  {namLevels.gateDb <= -80 ? "Off" : `${namLevels.gateDb} dB`}
+                </span>
+              </label>
+              <label className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
                 <span className="w-10 text-gray-500 dark:text-gray-400">Output</span>
                 <input
                   type="range"

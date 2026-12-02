@@ -3,7 +3,7 @@
 // Neural Amp Modeler (WebAssembly) as an AudioWorklet. The wasm binary is fetched
 // on the main thread and passed in via processorOptions, because worklets have no fetch().
 //
-// Messages in:  { type: "loadModel", json } | { type: "clearModel" }
+// Messages in:  { type: "loadModel", json } | { type: "clearModel" } | { type: "gate", thresholdDb }
 // Messages out: { type: "ready" } | { type: "modelLoaded", success, loudness? } | { type: "error", message }
 import { createNamModule, NamWasmModule } from "@opendaw/nam-wasm";
 
@@ -13,8 +13,21 @@ class NamProcessor extends AudioWorkletProcessor {
   pendingModel = null;
   modelLoaded = false;
 
+  // Noise gate in front of the model: high-gain profiles amplify hiss and hum
+  // enormously, so quiet input is muted before it reaches them. 0 = off.
+  gateThreshold = 0;
+  gateEnv = 0;
+  gateOpen = true;
+  gateHold = 0;
+  gateGain = 1;
+  scratch = new Float32Array(128);
+
   constructor(options) {
     super();
+    this.envDecay = Math.exp(-1 / (0.005 * sampleRate));       // peak follower, ~5 ms
+    this.attackCoef = 1 - Math.exp(-1 / (0.001 * sampleRate));  // opens in ~1 ms
+    this.releaseCoef = 1 - Math.exp(-1 / (0.04 * sampleRate));  // closes smoothly, ~40 ms
+    this.holdSamples = Math.round(0.08 * sampleRate);            // stays open 80 ms after the last peak
     this.port.onmessage = e => this.onMessage(e.data);
     this.init(options?.processorOptions?.wasmBinary);
   }
@@ -42,6 +55,8 @@ class NamProcessor extends AudioWorkletProcessor {
     if (data.type === "loadModel") {
       if (this.nam) this.loadModel(data.json);
       else this.pendingModel = data.json;
+    } else if (data.type === "gate") {
+      this.gateThreshold = data.thresholdDb <= -80 ? 0 : Math.pow(10, data.thresholdDb / 20);
     } else if (data.type === "clearModel") {
       this.pendingModel = null;
       if (this.nam && this.modelLoaded) {
@@ -66,6 +81,29 @@ class NamProcessor extends AudioWorkletProcessor {
     this.port.postMessage({ type: "modelLoaded", success, loudness });
   }
 
+  applyGate(input, out) {
+    const thr = this.gateThreshold;
+    let env = this.gateEnv;
+    let gain = this.gateGain;
+    for (let i = 0; i < input.length; i++) {
+      const x = input[i];
+      const a = x < 0 ? -x : x;
+      env = a > env ? a : env * this.envDecay;
+      if (env > thr) {
+        this.gateOpen = true;
+        this.gateHold = this.holdSamples;
+      } else if (this.gateHold > 0) {
+        this.gateHold--;
+      } else {
+        this.gateOpen = false;
+      }
+      gain += ((this.gateOpen ? 1 : 0) - gain) * (this.gateOpen ? this.attackCoef : this.releaseCoef);
+      out[i] = x * gain;
+    }
+    this.gateEnv = env;
+    this.gateGain = gain;
+  }
+
   process(inputs, outputs) {
     const input = inputs[0] && inputs[0][0];
     const output = outputs[0] && outputs[0][0];
@@ -75,7 +113,15 @@ class NamProcessor extends AudioWorkletProcessor {
       return true;
     }
     if (this.nam && this.modelLoaded) {
-      this.nam.process(this.instanceId, input, output);
+      if (this.gateThreshold > 0) {
+        if (this.scratch.length !== input.length) this.scratch = new Float32Array(input.length);
+        this.applyGate(input, this.scratch);
+        this.nam.process(this.instanceId, this.scratch, output);
+      } else {
+        this.gateGain = 1;
+        this.gateOpen = true;
+        this.nam.process(this.instanceId, input, output);
+      }
     } else {
       output.set(input); // no model yet: pass the dry signal through
     }
