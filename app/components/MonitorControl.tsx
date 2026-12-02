@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useInput } from "@/providers/InputProvider";
 import { MONITOR_TONES, type MonitorTone } from "@/providers/tone-chain";
 
@@ -16,7 +16,23 @@ export default function MonitorControl() {
     error,
     latencyMs,
     stream,
+    namModel,
+    namStatus,
+    namError,
+    loadNamFile,
+    clearNam,
+    namLevels,
+    setNamLevels,
   } = useInput();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void loadNamFile(file);
+  };
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -60,7 +76,7 @@ export default function MonitorControl() {
         <div
           role="dialog"
           aria-label="Input monitoring"
-          className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-gray-200 bg-white p-4 shadow-xl dark:border-gray-700 dark:bg-gray-900"
+          className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-4 shadow-xl dark:border-gray-700 dark:bg-gray-900"
         >
           <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer">
             <input
@@ -104,6 +120,100 @@ export default function MonitorControl() {
               ))}
             </select>
           </label>
+
+          {tone === "nam" && (
+            <div className="mt-3 flex flex-col gap-3 rounded-xl border border-gray-200 p-3 dark:border-[#23262f]">
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".nam,application/json"
+                className="hidden"
+                onChange={e => {
+                  const f = e.target.files?.[0];
+                  if (f) void loadNamFile(f);
+                  e.target.value = "";
+                }}
+              />
+              <div
+                onDragOver={e => { e.preventDefault(); setDragging(true); }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed px-3 py-4 text-center text-xs transition-colors ${
+                  dragging
+                    ? "border-indigo-500 bg-indigo-500/10"
+                    : "border-gray-300 dark:border-[#2a2e3a]"
+                }`}
+              >
+                {namModel ? (
+                  <>
+                    <span className="max-w-full truncate text-sm font-semibold text-gray-900 dark:text-white" title={namModel.name}>
+                      {namModel.name}
+                    </span>
+                    <span className={
+                      namStatus === "ready" ? "text-green-600 dark:text-green-400"
+                      : namStatus === "error" ? "text-red-500 dark:text-red-400"
+                      : "text-gray-500 dark:text-gray-400"
+                    }>
+                      {namStatus === "ready" ? "Loaded"
+                        : namStatus === "loading" ? "Loading…"
+                        : namStatus === "error" ? "Couldn't load"
+                        : monitor ? "" : "Turn the monitor on to use it"}
+                    </span>
+                    <span className="flex gap-3">
+                      <button onClick={() => fileRef.current?.click()} className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
+                        Replace
+                      </button>
+                      <button onClick={clearNam} className="font-semibold text-gray-500 hover:text-red-500 dark:text-gray-400">
+                        Remove
+                      </button>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-gray-500 dark:text-gray-400">Drop a NAM profile here (.nam) or</span>
+                    <button
+                      onClick={() => fileRef.current?.click()}
+                      className="rounded-lg bg-indigo-500 px-3 py-1.5 text-xs font-bold text-[#1a1204] hover:bg-indigo-600"
+                    >
+                      Choose a file
+                    </button>
+                    <span className="text-gray-400 dark:text-gray-500">Without a profile the signal stays clean.</span>
+                  </>
+                )}
+              </div>
+
+              {namError && <p className="text-xs text-red-500 dark:text-red-400">{namError}</p>}
+
+              <label className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
+                <span className="w-10 text-gray-500 dark:text-gray-400">Input</span>
+                <input
+                  type="range"
+                  min={-12}
+                  max={24}
+                  step={1}
+                  value={namLevels.inputDb}
+                  onChange={e => setNamLevels({ ...namLevels, inputDb: Number(e.target.value) })}
+                  aria-label="NAM input level"
+                  className="min-w-0 flex-1 accent-indigo-500"
+                />
+                <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">{namLevels.inputDb > 0 ? "+" : ""}{namLevels.inputDb} dB</span>
+              </label>
+              <label className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
+                <span className="w-10 text-gray-500 dark:text-gray-400">Output</span>
+                <input
+                  type="range"
+                  min={-18}
+                  max={12}
+                  step={1}
+                  value={namLevels.outputDb}
+                  onChange={e => setNamLevels({ ...namLevels, outputDb: Number(e.target.value) })}
+                  aria-label="NAM output level"
+                  className="min-w-0 flex-1 accent-indigo-500"
+                />
+                <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">{namLevels.outputDb > 0 ? "+" : ""}{namLevels.outputDb} dB</span>
+              </label>
+            </div>
+          )}
 
           <label className="mt-3 flex items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
             <input

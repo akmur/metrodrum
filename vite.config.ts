@@ -84,5 +84,8 @@ function midiManifestPlugin(): Plugin {
 }
 
 export default defineConfig({
+  // The NAM AudioWorklet is bundled as an ES module: the default IIFE output
+  // rewrites import.meta.url to self.location, which doesn't exist in a worklet.
+  worker: { format: "es" },
   plugins: [tailwindcss(), beatsManifestPlugin(), midiManifestPlugin(), reactRouter(), tsconfigPaths()],
 });

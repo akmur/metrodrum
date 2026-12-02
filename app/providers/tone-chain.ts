@@ -1,8 +1,9 @@
-export type MonitorTone = "dry" | "clean" | "crunch";
+export type MonitorTone = "dry" | "clean" | "crunch" | "nam";
 
 export const MONITOR_TONES: Array<{ value: MonitorTone; label: string }> = [
   { value: "clean", label: "Clean" },
   { value: "crunch", label: "Crunch" },
+  { value: "nam", label: "Custom (NAM)" },
 ];
 
 interface TonePreset {
@@ -18,7 +19,7 @@ interface TonePreset {
   reverb: number;
 }
 
-const PRESETS: Record<Exclude<MonitorTone, "dry">, TonePreset> = {
+const PRESETS: Record<Exclude<MonitorTone, "dry" | "nam">, TonePreset> = {
   clean: { drive: 0, shape: 0, trim: 1, highpass: 70, lowpass: 9000, reverb: 0.2 },
   crunch: { drive: 3, shape: 3.5, trim: 0.3, highpass: 90, lowpass: 4500, reverb: 0.18 },
 };
@@ -140,7 +141,8 @@ export function createToneChain(
   source: AudioNode,
   tone: MonitorTone,
 ): AudioNode {
-  if (tone === "dry") return source;
+  // "nam" is built separately (it needs the async AudioWorklet): see audio/nam.ts.
+  if (tone === "dry" || tone === "nam") return source;
 
   const preset = PRESETS[tone];
   let node: AudioNode = source;
@@ -172,11 +174,16 @@ export function createToneChain(
   lowpass.connect(trim);
   node = trim;
 
+  return addReverb(ctx, node, preset.reverb);
+}
+
+/** Splits `node` into dry + a convolution reverb with the given wet mix (0–1). */
+export function addReverb(ctx: AudioContext, node: AudioNode, wetMix: number): AudioNode {
   const convolver = ctx.createConvolver();
   convolver.buffer = createReverbIR(ctx);
 
   const wet = ctx.createGain();
-  wet.gain.value = preset.reverb;
+  wet.gain.value = wetMix;
 
   const output = ctx.createGain();
   node.connect(output);

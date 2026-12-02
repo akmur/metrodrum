@@ -10,9 +10,20 @@ import {
 } from "react";
 import { useAudioInputs, type AudioInputDevice } from "@/hooks/useAudioInputs";
 import { createMonoInput, createToneChain, type MonitorTone } from "@/providers/tone-chain";
+import {
+  NAM_SAMPLE_RATE,
+  clearStoredNamModel,
+  createNamChain,
+  loadStoredNamModel,
+  parseNamFile,
+  saveNamModel,
+  type NamChain,
+  type NamModelFile,
+} from "@/audio/nam";
 
 const DEVICE_STORAGE_KEY = "metrodrum:input-device";
 const TONE_STORAGE_KEY = "metrodrum:monitor-tone";
+const NAM_LEVELS_KEY = "metrodrum:nam-levels";
 
 // `latency` is a valid MediaTrackConstraint but missing from TypeScript's DOM lib.
 type InputConstraints = MediaTrackConstraints & { latency?: number };
@@ -33,17 +44,30 @@ interface InputContextValue {
   error: string | null;
   monitor: boolean;
   setMonitor: (on: boolean) => void;
-  /** Monitor tone: clean or crunch, both with reverb. */
+  /** Monitor tone: clean, crunch or a custom NAM profile, all with reverb. */
   tone: MonitorTone;
   setTone: (tone: MonitorTone) => void;
   /** Monitor volume, 0–100. */
   volume: number;
   setVolume: (v: number) => void;
   latencyMs: number | null;
+  /** The loaded NAM profile, if any (kept on this device). */
+  namModel: { name: string } | null;
+  namStatus: NamStatus;
+  namError: string | null;
+  loadNamFile: (file: File) => Promise<void>;
+  clearNam: () => void;
+  /** NAM input / output trim in dB. */
+  namLevels: NamLevels;
+  setNamLevels: (levels: NamLevels) => void;
   /** Consumers (e.g. pitch detection) ask for the input stream while in use. */
   acquireStream: () => void;
   releaseStream: () => void;
 }
+
+export type NamStatus = "idle" | "loading" | "ready" | "error";
+export interface NamLevels { inputDb: number; outputDb: number }
+const DEFAULT_NAM_LEVELS: NamLevels = { inputDb: 0, outputDb: 0 };
 
 const InputCtx = createContext<InputContextValue | null>(null);
 
@@ -59,6 +83,16 @@ export function InputProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
 
+  const [namModel, setNamModel] = useState<NamModelFile | null>(null);
+  const [namStatus, setNamStatus] = useState<NamStatus>("idle");
+  const [namError, setNamError] = useState<string | null>(null);
+  const [namLevels, setNamLevelsState] = useState<NamLevels>(DEFAULT_NAM_LEVELS);
+  const namChainRef = useRef<NamChain | null>(null);
+  const namModelRef = useRef<NamModelFile | null>(null);
+  namModelRef.current = namModel;
+  const namLevelsRef = useRef(namLevels);
+  namLevelsRef.current = namLevels;
+
   const gainRef = useRef<GainNode | null>(null);
   const volumeRef = useRef(volume);
   volumeRef.current = volume;
@@ -72,9 +106,16 @@ export function InputProvider({ children }: { children: ReactNode }) {
     if (saved) setDeviceIdState(saved);
     const savedTone = window.localStorage.getItem(TONE_STORAGE_KEY);
     // "dry" is no longer offered; anyone who had it saved gets the default.
-    if (savedTone === "clean" || savedTone === "crunch") {
+    if (savedTone === "clean" || savedTone === "crunch" || savedTone === "nam") {
       setToneState(savedTone);
     }
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(NAM_LEVELS_KEY) ?? "null");
+      if (raw && Number.isFinite(raw.inputDb) && Number.isFinite(raw.outputDb)) {
+        setNamLevelsState({ inputDb: raw.inputDb, outputDb: raw.outputDb });
+      }
+    } catch { /* ignore */ }
+    loadStoredNamModel().then(m => { if (m) setNamModel(m); }).catch(() => {});
   }, []);
 
   const setDeviceId = useCallback((id: string) => {
@@ -86,6 +127,31 @@ export function InputProvider({ children }: { children: ReactNode }) {
   const setTone = useCallback((next: MonitorTone) => {
     setToneState(next);
     window.localStorage.setItem(TONE_STORAGE_KEY, next);
+  }, []);
+
+  const setNamLevels = useCallback((levels: NamLevels) => {
+    setNamLevelsState(levels);
+    try { window.localStorage.setItem(NAM_LEVELS_KEY, JSON.stringify(levels)); } catch { /* ignore */ }
+  }, []);
+
+  const loadNamFile = useCallback(async (file: File) => {
+    try {
+      const model = parseNamFile(file.name, await file.text());
+      setNamError(null);
+      setNamModel(model);
+      await saveNamModel(model).catch(() => {});
+      setToneState("nam");
+      window.localStorage.setItem(TONE_STORAGE_KEY, "nam");
+    } catch (e) {
+      setNamError(e instanceof Error ? e.message : String(e));
+    }
+  }, []);
+
+  const clearNam = useCallback(() => {
+    setNamModel(null);
+    setNamError(null);
+    setNamStatus("idle");
+    clearStoredNamModel().catch(() => {});
   }, []);
 
   const acquireStream = useCallback(() => setConsumers(c => c + 1), []);
@@ -157,31 +223,105 @@ export function InputProvider({ children }: { children: ReactNode }) {
   }, [needed, devices, deviceId, setDeviceId]);
 
   // Monitoring: input → tone chain → gain → system output, with the smallest
-  // buffer we can get.
+  // buffer we can get. The NAM chain is built asynchronously (AudioWorklet).
   useEffect(() => {
     if (!monitor || !stream) return;
 
-    const ctx = new AudioContext({ latencyHint: 0 });
-    const source = ctx.createMediaStreamSource(stream);
-    const mono = createMonoInput(ctx, source);
-    const chain = createToneChain(ctx, mono.output, tone);
+    let cancelled = false;
+    let disposeMono: (() => void) | null = null;
+    let disposeNam: (() => void) | null = null;
+    const useNam = tone === "nam";
+
+    let ctx: AudioContext;
+    try {
+      // NAM models are trained at 48 kHz and are not resampled, so pin the rate.
+      ctx = new AudioContext(useNam ? { latencyHint: 0, sampleRate: NAM_SAMPLE_RATE } : { latencyHint: 0 });
+    } catch (e) {
+      setNamError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+
     const gain = ctx.createGain();
     // Short fade-in avoids a click when the chain (re)starts.
     gain.gain.setValueAtTime(0, ctx.currentTime);
     gain.gain.linearRampToValueAtTime(volumeRef.current / 100, ctx.currentTime + 0.05);
-    chain.connect(gain);
     gain.connect(ctx.destination);
     gainRef.current = gain;
-    ctx.resume().catch(() => {});
-    setLatencyMs(Math.round((ctx.baseLatency + (ctx.outputLatency ?? 0)) * 1000));
+
+    const start = async () => {
+      const source = ctx.createMediaStreamSource(stream);
+      const mono = createMonoInput(ctx, source);
+      disposeMono = mono.dispose;
+
+      if (!useNam) {
+        createToneChain(ctx, mono.output, tone).connect(gain);
+      } else {
+        setNamStatus("loading");
+        const chain = await createNamChain(ctx, mono.output, e => {
+          if (cancelled) return;
+          if (e.type === "modelLoaded") {
+            setNamStatus(e.success ? "ready" : "error");
+            setNamError(e.success ? null : "The engine couldn't load this model. Try another .nam file.");
+          } else if (e.type === "error") {
+            setNamStatus("error");
+            setNamError(e.message);
+          }
+        });
+        if (cancelled) {
+          chain.dispose();
+          return;
+        }
+        namChainRef.current = chain;
+        disposeNam = chain.dispose;
+        chain.setLevels(namLevelsRef.current.inputDb, namLevelsRef.current.outputDb);
+        chain.output.connect(gain);
+        const model = namModelRef.current;
+        if (model) chain.loadModel(model.json);
+        else setNamStatus("idle");
+      }
+
+      await ctx.resume().catch(() => {});
+      if (!cancelled) setLatencyMs(Math.round((ctx.baseLatency + (ctx.outputLatency ?? 0)) * 1000));
+    };
+
+    start().catch(e => {
+      if (cancelled) return;
+      setNamStatus("error");
+      setNamError(
+        useNam
+          ? `Couldn't start the NAM engine: ${e instanceof Error ? e.message : String(e)}`
+          : (e instanceof Error ? e.message : String(e)),
+      );
+    });
 
     return () => {
-      mono.dispose();
+      cancelled = true;
+      disposeMono?.();
+      disposeNam?.();
+      namChainRef.current = null;
       gainRef.current = null;
       setLatencyMs(null);
       ctx.close().catch(() => {});
     };
   }, [monitor, stream, tone]);
+
+  // A different model (or removing it) swaps inside the running chain.
+  useEffect(() => {
+    const chain = namChainRef.current;
+    if (!chain) return;
+    if (namModel) {
+      setNamStatus("loading");
+      chain.loadModel(namModel.json);
+    } else {
+      chain.clearModel();
+      setNamStatus("idle");
+    }
+  }, [namModel]);
+
+  // Level changes apply live.
+  useEffect(() => {
+    namChainRef.current?.setLevels(namLevels.inputDb, namLevels.outputDb);
+  }, [namLevels]);
 
   // Volume changes apply to the live graph without restarting the stream.
   useEffect(() => {
@@ -204,10 +344,17 @@ export function InputProvider({ children }: { children: ReactNode }) {
       volume,
       setVolume,
       latencyMs,
+      namModel: namModel ? { name: namModel.name } : null,
+      namStatus,
+      namError,
+      loadNamFile,
+      clearNam,
+      namLevels,
+      setNamLevels,
       acquireStream,
       releaseStream,
     }),
-    [devices, deviceId, setDeviceId, stream, error, monitor, tone, setTone, volume, latencyMs, acquireStream, releaseStream],
+    [devices, deviceId, setDeviceId, stream, error, monitor, tone, setTone, volume, latencyMs, namModel, namStatus, namError, loadNamFile, clearNam, namLevels, setNamLevels, acquireStream, releaseStream],
   );
 
   return <InputCtx.Provider value={value}>{children}</InputCtx.Provider>;
