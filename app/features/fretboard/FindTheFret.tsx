@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInput } from "@/providers/InputProvider";
 import { useInstrument } from "@/providers/InstrumentProvider";
 import { usePitchDetector } from "./usePitchDetector";
+import FretStats from "./FretStats";
+import { loadStats, recordResult, saveStats, type Outcome, type StatsStore } from "./fret-stats";
 
 const STRINGS_BY_INSTRUMENT = {
   guitar: ["E", "A", "D", "G", "B", "e"],
@@ -34,6 +36,25 @@ export default function FindTheFret() {
   const [current, setCurrent] = useState<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
   const [listen, setListen] = useState(false);
   const [count, setCount] = useState(0);
+  const [stats, setStats] = useState<StatsStore>(loadStats);
+
+  // Per-prompt bookkeeping for the stats: when it appeared, whether a wrong
+  // note came first, and whether the result was already recorded.
+  const promptAtRef = useRef(0);
+  const missedRef = useRef(false);
+  const recordedRef = useRef(true);
+
+  const record = useCallback((outcome: Outcome, ms: number | null) => {
+    if (recordedRef.current || !currentRef.current) return;
+    recordedRef.current = true;
+    const { string, note } = currentRef.current;
+    setStats(prev => {
+      const next = recordResult(prev, instrument, string, note, outcome, ms);
+      saveStats(next);
+      return next;
+    });
+  }, [instrument]);
+  const currentRef = useRef<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
 
   const {
     stream,
@@ -62,21 +83,29 @@ export default function FindTheFret() {
     return () => releaseStream();
   }, [shouldListen, acquireStream, releaseStream]);
 
+  const shouldListenRef = useRef(false);
+  shouldListenRef.current = shouldListen;
+  currentRef.current = current;
+
   const targetPc = current ? NOTES.indexOf(current.note) : null;
   const isMatch = detectedNote !== null && targetPc !== null && detectedNote.midi % 12 === targetPc;
 
   const nextPrompt = useCallback(() => {
+    if (shouldListenRef.current) record("skipped", null);
     setCurrent({
       note: pickRandom(NOTES),
       string: pickRandom(activeStrings),
     });
-  }, [activeStrings]);
+  }, [activeStrings, record]);
 
   // Grace period: after each prompt change, wait 0.5s before listening again.
   const [ready, setReady] = useState(true);
 
   useEffect(() => {
     if (!current) return;
+    promptAtRef.current = performance.now();
+    missedRef.current = false;
+    recordedRef.current = false;
     setReady(false);
     const t = setTimeout(() => setReady(true), 500);
     return () => clearTimeout(t);
@@ -85,16 +114,29 @@ export default function FindTheFret() {
   // Auto-advance once the correct note has been detected for 150ms.
   useEffect(() => {
     if (!isMatch || !ready) return;
+    record(missedRef.current ? "assisted" : "first", performance.now() - promptAtRef.current);
     setCount(c => c + 1);
     const t = setTimeout(() => nextPrompt(), 150);
     return () => clearTimeout(t);
-  }, [isMatch, ready, nextPrompt]);
+  }, [isMatch, ready, nextPrompt, record]);
+
+  // A wrong note heard after the grace period means it wasn't right first time.
+  useEffect(() => {
+    if (ready && detectedNote && !isMatch) missedRef.current = true;
+  }, [ready, detectedNote, isMatch]);
 
   const toggleString = (s: StringName) => {
     setSelected(prev => ({ ...prev, [s]: !prev[s] }));
   };
 
+  const resetStats = () => {
+    const empty: StatsStore = { cells: { guitar: {}, bass: {} }, bestStreak: { guitar: 0, bass: 0 } };
+    saveStats(empty);
+    setStats(empty);
+  };
+
   const reset = () => {
+    recordedRef.current = true;
     setSelected(Object.fromEntries(STRINGS.map(s => [s, true])) as Record<StringName, boolean>);
     setCurrent(null);
     setCount(0);
@@ -107,7 +149,8 @@ export default function FindTheFret() {
     "rounded-xl px-8 py-3.5 text-base font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-transparent dark:border dark:border-[#333847] hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors active:scale-95";
 
   return (
-    <div className="w-full max-w-3xl bg-gray-50 dark:bg-gray-900 dark:border dark:border-[#23262f] rounded-3xl shadow-md p-6 sm:p-8 flex flex-col gap-6">
+    <div className="flex w-full max-w-3xl flex-col gap-6">
+    <div className="w-full bg-gray-50 dark:bg-gray-900 dark:border dark:border-[#23262f] rounded-3xl shadow-md p-6 sm:p-8 flex flex-col gap-6">
       {/* Header: title + counter */}
       <div className="flex items-end justify-between gap-4">
         <div>
@@ -244,6 +287,8 @@ export default function FindTheFret() {
           </button>
         )}
       </div>
+    </div>
+      <FretStats stats={stats} instrument={instrument} onReset={resetStats} />
     </div>
   );
 }
