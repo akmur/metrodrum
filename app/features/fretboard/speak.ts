@@ -5,7 +5,7 @@ export const speechSupported = () =>
 
 // Spelled so engines say the letter name ("ay", "bee"…) and not a word like "a".
 const LETTER: Record<string, string> = {
-  A: "Ay", B: "Bee", C: "See", D: "Dee", E: "Ee", F: "Eff", G: "Gee",
+  A: "Ey", B: "Bee", C: "See", D: "Dee", E: "Ee", F: "Eff", G: "Gee",
 };
 
 export function noteToSpeech(note: string): string {
