@@ -180,6 +180,17 @@ export default function MonitorControl() {
                     <span className="text-gray-400 dark:text-gray-500">Without a profile the signal stays clean.</span>
                   </>
                 )}
+                <span className="text-gray-400 dark:text-gray-500">
+                  Download tones from{" "}
+                  <a
+                    href="https://www.tone3000.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                  >
+                    TONE3000
+                  </a>
+                </span>
               </div>
 
               {namError && <p className="text-xs text-red-500 dark:text-red-400">{namError}</p>}
