@@ -6,7 +6,6 @@ interface PracticeCard {
   to: string;
   title: string;
   description: string;
-  icon: string;
 }
 
 export default function Home() {
@@ -20,7 +19,6 @@ export default function Home() {
         {
           to: "/fretboard",
           title: "Fretboard",
-          icon: "🎯",
           description: `Find notes on the ${instrument}. Listens to your playing; weak notes come back more often.`,
         },
       ],
@@ -31,13 +29,11 @@ export default function Home() {
         {
           to: "/rhythm?mode=beats",
           title: "Beats",
-          icon: "🥁",
           description: "Drum loops you can slow down or speed up to any tempo.",
         },
         {
           to: "/blues",
           title: "12-Bar Blues",
-          icon: "🎶",
           description: `Backing track with the changes on screen — ${isBass ? "root, 5th and octave for each chord" : "chord diagrams for each chord"}.`,
         },
       ],
@@ -48,7 +44,6 @@ export default function Home() {
         {
           to: "/rhythm?mode=click",
           title: "Click",
-          icon: "⏱️",
           description: "Metronome with tap tempo, accents and any time signature.",
         },
       ],
@@ -63,7 +58,7 @@ export default function Home() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 py-10">
       <div>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Practice</h1>
+        <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Practice</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
           Pick something to work on. Your settings are remembered on this device.
         </p>
@@ -72,19 +67,19 @@ export default function Home() {
       {continueCard && (
         <Link
           to={continueCard.to}
-          className="flex items-center justify-between rounded-2xl bg-indigo-500 px-6 py-5 text-white shadow-lg shadow-indigo-500/30 transition-transform active:scale-[0.99]"
+          className="flex items-center justify-between rounded-2xl bg-indigo-500 px-7 py-6 text-[#1a1204] shadow-lg shadow-indigo-500/20 transition-transform active:scale-[0.99]"
         >
           <div>
             <div className="text-xs font-semibold uppercase tracking-wider opacity-80">Continue</div>
-            <div className="text-xl font-bold">{continueCard.icon} {continueCard.title}</div>
+            <div className="font-display text-2xl font-bold">{continueCard.title}</div>
           </div>
-          <span aria-hidden className="text-2xl">→</span>
+          <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </Link>
       )}
 
       {sections.map(section => (
         <section key={section.heading} className="flex flex-col gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">
             {section.heading}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -92,10 +87,10 @@ export default function Home() {
               <Link
                 key={card.to}
                 to={card.to}
-                className="flex flex-col gap-2 rounded-2xl border border-gray-200 bg-white p-5 transition-all hover:border-indigo-400 active:scale-[0.99] dark:border-gray-700 dark:bg-gray-800"
+                className="flex flex-col gap-2 rounded-2xl border border-gray-200 bg-white p-6 transition-all hover:border-indigo-400 active:scale-[0.99] dark:border-[#23262f] dark:bg-gray-900"
               >
-                <span className="text-lg font-bold text-gray-900 dark:text-white">
-                  {card.icon} {card.title}
+                <span className="font-display text-xl font-semibold text-gray-900 dark:text-white">
+                  {card.title}
                 </span>
                 <span className="text-sm text-gray-500 dark:text-gray-400">{card.description}</span>
               </Link>

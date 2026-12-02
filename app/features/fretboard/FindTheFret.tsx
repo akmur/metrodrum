@@ -173,13 +173,13 @@ export default function FindTheFret() {
   const showAnswer = status === "solved" || status === "revealed";
   const sessionAvg = session.timed > 0 ? session.totalMs / session.timed : null;
   const btnPrimary =
-    "rounded-xl px-6 py-2.5 text-sm font-semibold text-white bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+    "rounded-xl px-7 py-3 text-base font-bold text-[#1a1204] bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
   const btnSecondary =
-    "rounded-xl px-6 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors";
+    "rounded-xl px-7 py-3 text-base font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-transparent dark:border dark:border-[#333847] hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors";
 
   return (
     <div className="w-full max-w-5xl flex flex-col gap-6">
-      <div className="bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md p-6 flex flex-col gap-6">
+      <div className="bg-gray-50 dark:bg-gray-900 dark:border dark:border-[#23262f] rounded-2xl shadow-md p-6 flex flex-col gap-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 tracking-tight">Find the fret</h2>
           <div className="flex gap-2">
@@ -213,7 +213,7 @@ export default function FindTheFret() {
 
           {monitor ? (
             <span className="text-xs text-gray-500 dark:text-gray-400">
-              Monitoring is on — listening automatically (settings in 🎸 Monitor).
+              Monitoring is on — listening automatically (settings in Monitor).
             </span>
           ) : (
             <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer">
@@ -239,8 +239,8 @@ export default function FindTheFret() {
         {/* Prompt */}
         {started && current && (
           <div className="flex flex-col items-center gap-1">
-            <span className="text-sm text-gray-400 dark:text-gray-500">Find</span>
-            <span className="text-6xl font-bold text-gray-900 dark:text-white tracking-tight">{current.note}</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400 dark:text-gray-400">Find</span>
+            <span className="font-display text-[8rem] leading-none font-bold text-amber-500 tracking-tighter">{current.note}</span>
             <span className="text-lg text-gray-600 dark:text-gray-300">
               on the <strong className="text-indigo-600 dark:text-indigo-400">{current.string}</strong> string
             </span>
@@ -297,7 +297,7 @@ export default function FindTheFret() {
       </div>
 
       {/* Weak spots */}
-      <div className="bg-gray-50 dark:bg-gray-800 rounded-2xl shadow-md p-6 flex flex-col gap-4">
+      <div className="bg-gray-50 dark:bg-gray-900 dark:border dark:border-[#23262f] rounded-2xl shadow-md p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">Your weak spots</h3>
