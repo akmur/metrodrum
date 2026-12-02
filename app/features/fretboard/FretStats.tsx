@@ -113,7 +113,7 @@ export default function FretStats({
 
       {total.shown === 0 ? (
         <p className="rounded-2xl border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500 dark:border-[#2a2e3a] dark:text-gray-400">
-          Nothing yet. Turn on listening and play a few prompts: your accuracy and response times will show up here.
+          Nothing yet. Activate the monitor and play a few prompts: your accuracy and response times will show up here.
         </p>
       ) : (
         <>

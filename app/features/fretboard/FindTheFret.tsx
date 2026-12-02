@@ -34,7 +34,6 @@ export default function FindTheFret() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [instrument]);
   const [current, setCurrent] = useState<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
-  const [listen, setListen] = useState(false);
   const [count, setCount] = useState(0);
   const [stats, setStats] = useState<StatsStore>(loadStats);
 
@@ -66,8 +65,8 @@ export default function FindTheFret() {
 
   const activeStrings = useMemo(() => STRINGS.filter(s => selected[s]), [STRINGS, selected]);
 
-  // Monitoring already implies listening; the checkbox is only needed otherwise.
-  const shouldListen = listen || monitor;
+  // Notes are detected only while the monitor (input) is on.
+  const shouldListen = monitor;
   const started = current !== null;
   const { note: detectedNote, error: detectionError } = usePitchDetector(
     shouldListen && started,
@@ -187,24 +186,10 @@ export default function FindTheFret() {
           ))}
         </div>
 
-        {monitor ? (
-          <span className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-            <span className="h-2 w-2 rounded-full bg-green-400" aria-hidden />
-            Listening via Monitor
-          </span>
-        ) : (
-          <button
-            role="switch"
-            aria-checked={listen}
-            onClick={() => setListen(l => !l)}
-            className="flex items-center gap-3 text-sm font-medium text-gray-600 dark:text-gray-300"
-          >
-            <span className={`relative h-6 w-11 rounded-full transition-colors ${listen ? "bg-indigo-500" : "bg-gray-300 dark:bg-gray-700"}`}>
-              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${listen ? "left-[22px]" : "left-0.5"}`} />
-            </span>
-            Listen to my {instrument}
-          </button>
-        )}
+        <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+          <span className={`h-2.5 w-2.5 rounded-full ${monitor ? "bg-green-400" : "bg-red-500"}`} aria-hidden />
+          {monitor ? "Listening via Monitor" : "Activate the monitor to detect notes"}
+        </span>
       </div>
 
       {/* Prompt stage */}
