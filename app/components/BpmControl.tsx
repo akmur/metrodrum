@@ -56,7 +56,7 @@ export default function BpmControl({
 
   return (
     <div className="flex flex-col items-center gap-3 w-full">
-      <label className="text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+      <label className="text-xs font-semibold text-gray-400 uppercase tracking-[0.12em]">
         Tempo (BPM)
       </label>
 
@@ -65,12 +65,12 @@ export default function BpmControl({
         <button
           onClick={() => onBpmChange(Math.max(min, bpm - 1))}
           aria-label="Decrease BPM"
-          className="h-10 w-10 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-lg font-bold hover:bg-gray-300 dark:hover:bg-gray-600 active:scale-95 transition-all"
+          className="h-12 w-12 rounded-full bg-gray-200 dark:bg-transparent dark:border dark:border-[#333847] text-gray-700 dark:text-gray-200 text-xl font-bold hover:bg-gray-300 dark:hover:bg-gray-800 active:scale-95 transition-all"
         >
           −
         </button>
 
-        <div className="w-28 text-center">
+        <div className="min-w-36 text-center">
           {isEditing ? (
             <input
               ref={inputRef}
@@ -81,14 +81,14 @@ export default function BpmControl({
               onChange={(e) => setEditValue(e.target.value)}
               onBlur={handleInputBlur}
               onKeyDown={handleInputKeyDown}
-              className="text-5xl font-bold tabular-nums text-gray-900 dark:text-white bg-transparent border-b-2 border-blue-500 text-center w-full focus:outline-none"
+              className="font-display text-7xl sm:text-8xl leading-none tracking-tighter font-bold tabular-nums text-gray-900 dark:text-white bg-transparent border-b-2 border-blue-500 text-center w-full focus:outline-none"
               aria-label="BPM value"
             />
           ) : (
             <output
               onClick={handleDisplayClick}
               aria-live="polite"
-              className="text-5xl font-bold tabular-nums text-gray-900 dark:text-white cursor-pointer hover:text-blue-500 transition-colors"
+              className="font-display text-7xl sm:text-8xl leading-none tracking-tighter font-bold tabular-nums text-gray-900 dark:text-white cursor-pointer hover:text-blue-500 transition-colors"
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
@@ -106,7 +106,7 @@ export default function BpmControl({
         <button
           onClick={() => onBpmChange(Math.min(max, bpm + 1))}
           aria-label="Increase BPM"
-          className="h-10 w-10 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 text-lg font-bold hover:bg-gray-300 dark:hover:bg-gray-600 active:scale-95 transition-all"
+          className="h-12 w-12 rounded-full bg-gray-200 dark:bg-transparent dark:border dark:border-[#333847] text-gray-700 dark:text-gray-200 text-xl font-bold hover:bg-gray-300 dark:hover:bg-gray-800 active:scale-95 transition-all"
         >
           +
         </button>
@@ -125,7 +125,7 @@ export default function BpmControl({
       {onTapTempo && (
         <button
           onClick={onTapTempo}
-          className="rounded-lg bg-purple-500 px-6 py-2 font-medium text-white transition-colors hover:bg-purple-600 active:scale-95"
+          className="rounded-lg bg-blue-500 px-6 py-2 font-semibold text-[#1a1204] transition-colors hover:bg-blue-600 active:scale-95"
           aria-label="Tap tempo"
         >
           Tap Tempo

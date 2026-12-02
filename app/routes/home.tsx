@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { LAST_PAGE_KEY } from "@/lib/storage-keys";
 import { useInstrument } from "@/providers/InstrumentProvider";
+import { NOTES, STRINGS_BY_INSTRUMENT, cellKey, firstTryRate, loadStats } from "@/features/fretboard/fret-stats";
 
 interface PracticeCard {
   to: string;
@@ -55,6 +56,10 @@ export default function Home() {
   const all = sections.flatMap(s => s.cards);
   const continueCard = last ? all.find(c => c.to === last) : undefined;
 
+  const stats = loadStats();
+  const heatStrings = [...STRINGS_BY_INSTRUMENT[instrument]].reverse();
+  const asked = Object.values(stats.cells[instrument]).some(c => c.shown > 0);
+
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-8 py-10">
       <div>
@@ -74,6 +79,32 @@ export default function Home() {
             <div className="font-display text-2xl font-bold">{continueCard.title}</div>
           </div>
           <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </Link>
+      )}
+
+      {asked && (
+        <Link
+          to="/fretboard"
+          aria-label="Your weak spots on the fretboard"
+          className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-6 dark:border-[#23262f] dark:bg-gray-900"
+        >
+          <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">Your weak spots</span>
+          <div className="flex flex-col gap-1">
+            {heatStrings.map(str => (
+              <div key={str} className="flex items-center gap-1">
+                <span className="w-4 text-xs font-semibold text-gray-400">{str}</span>
+                {NOTES.map(n => {
+                  const rate = firstTryRate(stats.cells[instrument][cellKey(str, n)]);
+                  const tone =
+                    rate === null ? "bg-gray-200 dark:bg-gray-800"
+                    : rate >= 0.8 ? "bg-green-400/80"
+                    : rate >= 0.5 ? "bg-amber-400/80"
+                    : "bg-red-400/80";
+                  return <i key={n} className={`block h-5 flex-1 rounded ${tone}`} />;
+                })}
+              </div>
+            ))}
+          </div>
         </Link>
       )}
 

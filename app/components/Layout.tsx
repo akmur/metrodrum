@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import Navbar from "@/components/Navbar";
+import BottomNav from "@/components/BottomNav";
 import { LAST_PAGE_KEY } from "@/lib/storage-keys";
 
 export default function AppLayout() {
@@ -18,7 +19,7 @@ export default function AppLayout() {
       <main className="container mx-auto flex-1 px-4">
         <Outlet />
       </main>
-      <footer className="py-4 text-center text-sm" style={{ color: "rgb(64 78 96)" }}>
+      <footer className="py-4 pb-24 sm:pb-4 text-center text-sm" style={{ color: "rgb(64 78 96)" }}>
         Vibecoded by{" "}
         <a
           href="https://ale.muraro.xyz"
@@ -28,6 +29,7 @@ export default function AppLayout() {
           Alessandro Muraro
         </a>
       </footer>
+      <BottomNav />
     </div>
   );
 }

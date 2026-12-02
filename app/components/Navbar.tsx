@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useTheme } from "@/providers/ThemeProvider";
 import MonitorControl from "@/components/MonitorControl";
@@ -30,7 +29,6 @@ function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: 
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
-  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <nav className="border-b border-gray-200 dark:border-[#23262f] bg-white dark:bg-gray-950">
@@ -65,34 +63,8 @@ export default function Navbar() {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" /></svg>
             )}
           </button>
-          {/* Hamburger — mobile only */}
-          <button
-            onClick={() => setMenuOpen(o => !o)}
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-            className="sm:hidden rounded-lg p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-          >
-            {menuOpen ? (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            )}
-          </button>
         </div>
       </div>
-
-      {/* Mobile dropdown */}
-      {menuOpen && (
-        <div className="sm:hidden flex flex-col gap-4 px-6 py-4 border-t border-gray-100 dark:border-gray-800">
-          {LINKS.map(l => (
-            <NavItem key={l.to} to={l.to} label={l.label} onClick={() => setMenuOpen(false)} />
-          ))}
-        </div>
-      )}
     </nav>
   );
 }
