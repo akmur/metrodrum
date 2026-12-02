@@ -21,37 +21,30 @@ export default function FindTheFret() {
   const [listen, setListen] = useState(false);
 
   const {
-    devices,
-    deviceId,
-    setDeviceId,
     stream,
     acquireStream,
     releaseStream,
     monitor,
-    setMonitor,
-    volume,
-    setVolume,
-    latencyMs,
     error: inputError,
   } = useInput();
 
   const activeStrings = useMemo(() => STRINGS.filter(s => selected[s]), [selected]);
 
+  // Monitoring already implies listening; the checkbox is only needed otherwise.
+  const shouldListen = listen || monitor;
   const started = current !== null;
   const { note: detectedNote, error: detectionError } = usePitchDetector(
-    listen && started,
+    shouldListen && started,
     stream,
   );
   const micError = inputError ?? detectionError;
 
   // Keep the shared input stream open while this page is listening.
   useEffect(() => {
-    if (!listen) return;
+    if (!shouldListen) return;
     acquireStream();
     return () => releaseStream();
-  }, [listen, acquireStream, releaseStream]);
-
-  const showInputControls = listen || monitor;
+  }, [shouldListen, acquireStream, releaseStream]);
 
   const targetPc = current ? NOTES.indexOf(current.note) : null;
   const isMatch = detectedNote !== null && targetPc !== null && detectedNote.midi % 12 === targetPc;
@@ -117,71 +110,29 @@ export default function FindTheFret() {
           ))}
         </div>
 
-        <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer mt-2">
-          <input
-            type="checkbox"
-            checked={listen}
-            onChange={e => setListen(e.target.checked)}
-            className="w-4 h-4 accent-indigo-500"
-          />
-          Listen to microphone
-        </label>
-
-        {showInputControls && (
-          <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 ml-6">
-            <span className="text-gray-500 dark:text-gray-400">Input</span>
-            <select
-              value={deviceId}
-              onChange={e => setDeviceId(e.target.value)}
-              aria-label="Audio input device"
-              className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 py-1.5 text-sm text-gray-700 dark:text-gray-200"
-            >
-              <option value="">System default</option>
-              {devices.filter(d => d.deviceId).map(d => (
-                <option key={d.deviceId} value={d.deviceId}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
-        {showInputControls && (
-          <div className="ml-6 flex flex-col gap-2">
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer">
+        {!monitor && (
+          <>
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer mt-2">
               <input
                 type="checkbox"
-                checked={monitor}
-                onChange={e => setMonitor(e.target.checked)}
+                checked={listen}
+                onChange={e => setListen(e.target.checked)}
                 className="w-4 h-4 accent-indigo-500"
               />
-              Monitor through speakers
+              Listen to Instrument
             </label>
+            <p className="ml-6 max-w-md text-xs text-gray-500 dark:text-gray-400">
+              Detects the notes you play from your instrument and moves to the next
+              prompt as soon as you hit the right one. Pick the input device in the
+              🎸 Monitor menu.
+            </p>
+          </>
+        )}
 
-            {monitor && (
-              <>
-                <label className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={volume}
-                    onChange={e => setVolume(Number(e.target.value))}
-                    aria-label="Monitor volume"
-                    className="w-40 accent-indigo-500"
-                  />
-                  <span className="text-xs text-gray-500 dark:text-gray-400 w-9">
-                    {volume}%
-                  </span>
-                </label>
-                <p className="text-xs text-amber-600 dark:text-amber-400 max-w-md">
-                  Use headphones or an instrument input — with the built-in mic and
-                  speakers the signal will feed back.
-                  {latencyMs !== null && ` Output latency: ~${latencyMs} ms.`}
-                </p>
-              </>
-            )}
-          </div>
+        {monitor && (
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            Monitoring is on — listening automatically. Input settings are in the 🎸 Monitor menu.
+          </p>
         )}
       </div>
 
@@ -196,11 +147,11 @@ export default function FindTheFret() {
             on the <strong className="text-indigo-600 dark:text-indigo-400">{current.string}</strong> string
           </span>
 
-          {listen && (
+          {shouldListen && (
             <div className="mt-3">
               {micError ? (
                 <span className="text-sm text-red-500 dark:text-red-400">
-                  Microphone error: {micError}
+                  Input error: {micError}
                 </span>
               ) : !ready ? (
                 <span className="text-sm text-gray-400 dark:text-gray-500">
