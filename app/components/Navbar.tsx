@@ -7,6 +7,7 @@ const LINKS = [
   { to: "/rhythm",    label: "Rhythm" },
   { to: "/fretboard", label: "Fretboard" },
   { to: "/blues",     label: "Blues" },
+  { to: "/tuner",     label: "Tuner" },
 ];
 
 function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) {

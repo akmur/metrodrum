@@ -39,12 +39,17 @@ export default function Home() {
       ],
     },
     {
-      heading: "Keep time",
+      heading: "Tools",
       cards: [
         {
           to: "/rhythm?mode=click",
           title: "Click",
           description: "Metronome with tap tempo, accents and any time signature.",
+        },
+        {
+          to: "/tuner",
+          title: "Tuner",
+          description: `Standard-tuning tuner for ${instrument}, with a cents meter.`,
         },
       ],
     },

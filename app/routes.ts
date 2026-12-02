@@ -11,5 +11,6 @@ export default [
     route("chords", "routes/chords.tsx"),
     route("triads", "routes/triads.tsx"),
     route("blues", "routes/blues.tsx"),
+    route("tuner", "routes/tuner.tsx"),
   ]),
 ] satisfies RouteConfig;

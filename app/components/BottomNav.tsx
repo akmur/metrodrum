@@ -12,6 +12,7 @@ const TABS = [
   { to: "/", label: "Practice", end: true, icon: <path d="M4 11l8-7 8 7v9H4z" /> },
   { to: "/fretboard", label: "Fretboard", end: false, icon: <><path d="M3 7h18M3 12h18M3 17h18" /><circle cx="9" cy="12" r="2.2" fill="currentColor" /></> },
   { to: "/blues", label: "Blues", end: false, icon: <><rect x="3" y="4" width="8" height="7" rx="2" /><rect x="13" y="4" width="8" height="7" rx="2" /><rect x="3" y="13" width="8" height="7" rx="2" /><rect x="13" y="13" width="8" height="7" rx="2" /></> },
+  { to: "/tuner", label: "Tuner", end: false, icon: <><path d="M12 4v10" /><path d="M7 9a7 7 0 0 0 0 10M17 9a7 7 0 0 1 0 10" /><circle cx="12" cy="19" r="1.4" fill="currentColor" /></> },
   { to: "/rhythm", label: "Rhythm", end: false, icon: <><path d="M8 21L10 3h4l2 18z" /><path d="M12 16l4-9" /></> },
 ];
 
