@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useInput } from "@/providers/InputProvider";
+import { MONITOR_TONES, type MonitorTone } from "@/providers/tone-chain";
 
 export default function MonitorControl() {
   const {
     monitor,
     setMonitor,
+    tone,
+    setTone,
     volume,
     setVolume,
     devices,
@@ -81,6 +84,22 @@ export default function MonitorControl() {
               {devices.filter(d => d.deviceId).map(d => (
                 <option key={d.deviceId} value={d.deviceId}>
                   {d.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="mt-3 flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300">
+            <span className="text-gray-500 dark:text-gray-400">Tone</span>
+            <select
+              value={tone}
+              onChange={e => setTone(e.target.value as MonitorTone)}
+              aria-label="Monitor tone"
+              className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
+            >
+              {MONITOR_TONES.map(t => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
                 </option>
               ))}
             </select>

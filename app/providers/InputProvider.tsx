@@ -9,8 +9,10 @@ import {
   type ReactNode,
 } from "react";
 import { useAudioInputs, type AudioInputDevice } from "@/hooks/useAudioInputs";
+import { createMonoInput, createToneChain, type MonitorTone } from "@/providers/tone-chain";
 
 const DEVICE_STORAGE_KEY = "metrodrum:input-device";
+const TONE_STORAGE_KEY = "metrodrum:monitor-tone";
 
 // `latency` is a valid MediaTrackConstraint but missing from TypeScript's DOM lib.
 type InputConstraints = MediaTrackConstraints & { latency?: number };
@@ -31,6 +33,9 @@ interface InputContextValue {
   error: string | null;
   monitor: boolean;
   setMonitor: (on: boolean) => void;
+  /** Monitor tone: dry passthrough, clean + reverb, or crunch + reverb. */
+  tone: MonitorTone;
+  setTone: (tone: MonitorTone) => void;
   /** Monitor volume, 0–100. */
   volume: number;
   setVolume: (v: number) => void;
@@ -47,6 +52,7 @@ export function InputProvider({ children }: { children: ReactNode }) {
 
   const [deviceId, setDeviceIdState] = useState("");
   const [monitor, setMonitor] = useState(false);
+  const [tone, setToneState] = useState<MonitorTone>("dry");
   const [volume, setVolume] = useState(60);
   const [consumers, setConsumers] = useState(0);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -64,12 +70,21 @@ export function InputProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const saved = window.localStorage.getItem(DEVICE_STORAGE_KEY);
     if (saved) setDeviceIdState(saved);
+    const savedTone = window.localStorage.getItem(TONE_STORAGE_KEY);
+    if (savedTone === "dry" || savedTone === "clean" || savedTone === "crunch") {
+      setToneState(savedTone);
+    }
   }, []);
 
   const setDeviceId = useCallback((id: string) => {
     setDeviceIdState(id);
     if (id) window.localStorage.setItem(DEVICE_STORAGE_KEY, id);
     else window.localStorage.removeItem(DEVICE_STORAGE_KEY);
+  }, []);
+
+  const setTone = useCallback((next: MonitorTone) => {
+    setToneState(next);
+    window.localStorage.setItem(TONE_STORAGE_KEY, next);
   }, []);
 
   const acquireStream = useCallback(() => setConsumers(c => c + 1), []);
@@ -140,26 +155,32 @@ export function InputProvider({ children }: { children: ReactNode }) {
     }
   }, [needed, devices, deviceId, setDeviceId]);
 
-  // Monitoring: input → gain → system output, with the smallest buffer we can get.
+  // Monitoring: input → tone chain → gain → system output, with the smallest
+  // buffer we can get.
   useEffect(() => {
     if (!monitor || !stream) return;
 
     const ctx = new AudioContext({ latencyHint: 0 });
     const source = ctx.createMediaStreamSource(stream);
+    const mono = createMonoInput(ctx, source);
+    const chain = createToneChain(ctx, mono.output, tone);
     const gain = ctx.createGain();
-    gain.gain.value = volumeRef.current / 100;
-    source.connect(gain);
+    // Short fade-in avoids a click when the chain (re)starts.
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(volumeRef.current / 100, ctx.currentTime + 0.05);
+    chain.connect(gain);
     gain.connect(ctx.destination);
     gainRef.current = gain;
     ctx.resume().catch(() => {});
     setLatencyMs(Math.round((ctx.baseLatency + (ctx.outputLatency ?? 0)) * 1000));
 
     return () => {
+      mono.dispose();
       gainRef.current = null;
       setLatencyMs(null);
       ctx.close().catch(() => {});
     };
-  }, [monitor, stream]);
+  }, [monitor, stream, tone]);
 
   // Volume changes apply to the live graph without restarting the stream.
   useEffect(() => {
@@ -177,13 +198,15 @@ export function InputProvider({ children }: { children: ReactNode }) {
       error,
       monitor,
       setMonitor,
+      tone,
+      setTone,
       volume,
       setVolume,
       latencyMs,
       acquireStream,
       releaseStream,
     }),
-    [devices, deviceId, setDeviceId, stream, error, monitor, volume, latencyMs, acquireStream, releaseStream],
+    [devices, deviceId, setDeviceId, stream, error, monitor, tone, setTone, volume, latencyMs, acquireStream, releaseStream],
   );
 
   return <InputCtx.Provider value={value}>{children}</InputCtx.Provider>;
