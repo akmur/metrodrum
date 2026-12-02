@@ -2,6 +2,9 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import * as Tone from "tone";
 import { useAudio } from "@/providers/AudioProvider";
 import { useInstrument } from "@/providers/InstrumentProvider";
+import { usePersistentState } from "@/hooks/usePersistentState";
+import { useSpaceToggle } from "@/hooks/useSpaceToggle";
+import { useWakeLock } from "@/hooks/useWakeLock";
 import ChordDiagram from "@/features/chords/ChordDiagram";
 import { CHORDS, OPEN_STRING_MIDI } from "@/features/chords/chord-data";
 import {
@@ -54,8 +57,14 @@ export default function Blues() {
   const playerRef = useRef<Tone.Player | null>(null);
   const beatRef = useRef(0);
 
-  const [activeKey, setActiveKey] = useState<BluesKey>("E");
-  const [selectedBpm, setSelectedBpm] = useState<LoopBpm>(100);
+  const [activeKey, setActiveKey] = usePersistentState<BluesKey>(
+    "metrodrum-blues-key", "E",
+    (v): v is BluesKey => typeof v === "string" && (BLUES_KEYS as readonly string[]).includes(v),
+  );
+  const [selectedBpm, setSelectedBpm] = usePersistentState<LoopBpm>(
+    "metrodrum-blues-bpm", 100,
+    (v): v is LoopBpm => typeof v === "number" && LOOPS.some(l => l.bpm === v),
+  );
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
   const [countIn, setCountIn] = useState<number | null>(null);
@@ -155,6 +164,9 @@ export default function Blues() {
     transport.start();
     setIsPlaying(true);
   }, [isAudioStarted, startAudio, isPlaying, selectedBpm, audioReady, stopTransport]);
+
+  useSpaceToggle(togglePlay);
+  useWakeLock(isPlaying);
 
   const playChord = useCallback(async (degree: BluesDegree) => {
     const chordDef = CHORDS.find(c => c.name === chordMap[degree]);

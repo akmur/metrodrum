@@ -5,7 +5,7 @@ interface BpmControlProps {
   min?: number;
   max?: number;
   onBpmChange: (bpm: number) => void;
-  onTapTempo: () => void;
+  onTapTempo?: () => void;
 }
 
 export default function BpmControl({
@@ -122,13 +122,15 @@ export default function BpmControl({
         aria-label="BPM slider"
       />
 
-      <button
-        onClick={onTapTempo}
-        className="rounded-lg bg-purple-500 px-6 py-2 font-medium text-white transition-colors hover:bg-purple-600 active:scale-95"
-        aria-label="Tap tempo"
-      >
-        Tap Tempo
-      </button>
+      {onTapTempo && (
+        <button
+          onClick={onTapTempo}
+          className="rounded-lg bg-purple-500 px-6 py-2 font-medium text-white transition-colors hover:bg-purple-600 active:scale-95"
+          aria-label="Tap tempo"
+        >
+          Tap Tempo
+        </button>
+      )}
     </div>
   );
 }

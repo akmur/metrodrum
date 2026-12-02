@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import BpmControl from "@/components/BpmControl";
+import { usePersistentState } from "@/hooks/usePersistentState";
+import { useSpaceToggle } from "@/hooks/useSpaceToggle";
+import { useWakeLock } from "@/hooks/useWakeLock";
 import * as Tone from "tone";
 import { useAudio } from "@/providers/AudioProvider";
 import { beats } from "virtual:beats-manifest";
@@ -7,8 +11,14 @@ import { decodeAudio, nearestFile, stretchBuffer, trimBuffer } from "./audio-uti
 export default function Beats() {
   const { isAudioStarted, startAudio } = useAudio();
 
-  const [beatSlug, setBeatSlug] = useState(beats[0]?.slug ?? "");
-  const [selectedBpm, setSelectedBpm] = useState(beats[0]?.files[0]?.bpm ?? 0);
+  const [beatSlug, setBeatSlug] = usePersistentState<string>(
+    "metrodrum-beats-slug", beats[0]?.slug ?? "",
+    (v): v is string => typeof v === "string",
+  );
+  const [selectedBpm, setSelectedBpm] = usePersistentState<number>(
+    "metrodrum-beats-bpm", beats[0]?.files[0]?.bpm ?? 0,
+    (v): v is number => typeof v === "number" && v >= 40 && v <= 200,
+  );
   const [isPlaying, setIsPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -102,13 +112,13 @@ export default function Beats() {
     playingRef.current = true;
   }, [isPlaying, isAudioStarted, startAudio, startSource, stopSource]);
 
-  const handleBeatChange = (slug: string) => {
-    setBeatSlug(slug);
-    const b = beats.find(x => x.slug === slug);
-    if (b && b.files.length > 0) {
-      setSelectedBpm(b.files[0].bpm);
-    }
-  };
+  useSpaceToggle(togglePlay);
+  useWakeLock(isPlaying);
+
+  // Tempo range: the recorded tempos, with some room either side (loops are time-stretched).
+  const allBpms = beats.flatMap(b => b.files.map(f => f.bpm));
+  const minBpm = Math.max(40, Math.min(...allBpms) - 20);
+  const maxBpm = Math.min(200, Math.max(...allBpms) + 20);
 
   return (
     <div className="flex justify-center py-10 px-4">
@@ -121,39 +131,38 @@ export default function Beats() {
         ) : (
           <>
             {/* Beat selector */}
-            <fieldset className="flex flex-col gap-2">
+            <fieldset className="flex flex-col gap-3">
               <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
                 Beat
               </legend>
-              <select
-                value={beat?.slug ?? ""}
-                onChange={e => handleBeatChange(e.target.value)}
-                aria-label="Select a beat"
-                className="w-full rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-400 capitalize"
-              >
-                {beats.map(b => (
-                  <option key={b.slug} value={b.slug}>{b.name}</option>
-                ))}
-              </select>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3" role="radiogroup" aria-label="Select a beat">
+                {beats.map(b => {
+                  const bpms = b.files.map(f => f.bpm);
+                  const active = b.slug === beat?.slug;
+                  return (
+                    <button
+                      key={b.slug}
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setBeatSlug(b.slug)}
+                      className={`flex flex-col items-start gap-1 rounded-2xl border px-4 py-3 text-left transition-all active:scale-95 ${
+                        active
+                          ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 shadow-md shadow-indigo-500/20"
+                          : "border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700/50 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      }`}
+                    >
+                      <span className="text-base font-bold capitalize text-gray-900 dark:text-white">{b.name}</span>
+                      <span className="text-xs text-gray-500 dark:text-gray-400">
+                        {b.bars} {b.bars === 1 ? "bar" : "bars"} · {Math.min(...bpms)}–{Math.max(...bpms)} BPM
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </fieldset>
 
-            {/* Tempo selector */}
-            <fieldset className="flex flex-col gap-2">
-              <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                Tempo
-              </legend>
-              <select
-                value={selectedBpm}
-                onChange={e => setSelectedBpm(Number(e.target.value))}
-                aria-label="Select a tempo"
-                disabled={!beat || beat.files.length === 0}
-                className="w-full rounded-xl border border-gray-200 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 px-4 py-2.5 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:opacity-50"
-              >
-                {beat?.files.map(f => (
-                  <option key={f.bpm} value={f.bpm}>{f.bpm} BPM</option>
-                ))}
-              </select>
-            </fieldset>
+            {/* Tempo */}
+            <BpmControl bpm={selectedBpm} min={minBpm} max={maxBpm} onBpmChange={setSelectedBpm} />
 
             {error && (
               <p className="text-center text-xs text-red-500 dark:text-red-400">{error}</p>
@@ -174,6 +183,11 @@ export default function Beats() {
             >
               {loading ? "Loading…" : isPlaying ? "Stop" : "Play"}
             </button>
+            {loading && (
+              <div className="h-1 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" aria-hidden>
+                <div className="h-full w-1/3 animate-pulse rounded-full bg-indigo-500" />
+              </div>
+            )}
           </>
         )}
       </div>

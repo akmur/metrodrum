@@ -1,7 +1,17 @@
-import { Outlet } from "react-router";
+import { useEffect } from "react";
+import { Outlet, useLocation } from "react-router";
 import Navbar from "@/components/Navbar";
+import { LAST_PAGE_KEY } from "@/lib/storage-keys";
 
 export default function AppLayout() {
+  const { pathname, search } = useLocation();
+
+  // Remember the last practice page so Home can offer "Continue".
+  useEffect(() => {
+    if (pathname === "/") return;
+    try { window.localStorage.setItem(LAST_PAGE_KEY, pathname + search); } catch { /* ignore */ }
+  }, [pathname, search]);
+
   return (
     <div className="flex min-h-screen flex-col bg-white dark:bg-gray-950 text-gray-900 dark:text-white">
       <Navbar />

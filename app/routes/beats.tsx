@@ -1,5 +1,10 @@
-import Beats from "@/features/beats/Beats";
+import { redirect } from "react-router";
 
-export default function BeatsRoute() {
-  return <Beats />;
+// Old URL: beats now live in the Rhythm page (Beats mode).
+export function clientLoader() {
+  return redirect("/rhythm?mode=beats");
+}
+
+export default function BeatsPage() {
+  return null;
 }

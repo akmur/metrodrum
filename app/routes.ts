@@ -3,6 +3,7 @@ import { type RouteConfig, index, route, layout } from "@react-router/dev/routes
 export default [
   layout("components/Layout.tsx", [
     index("routes/home.tsx"),
+    route("rhythm", "routes/rhythm.tsx"),
     route("metronome", "routes/metronome.tsx"),
     route("beats", "routes/beats.tsx"),
     route("fretboard", "routes/fretboard.tsx"),

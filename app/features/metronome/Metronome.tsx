@@ -1,6 +1,7 @@
 import { useMetronome, type Beats, type NoteValue, type SoundPreset } from "@/hooks/useMetronome";
-import { useEffect } from "react";
 import BpmControl from "@/components/BpmControl";
+import { useSpaceToggle } from "@/hooks/useSpaceToggle";
+import { useWakeLock } from "@/hooks/useWakeLock";
 
 const BEAT_OPTIONS: Beats[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12];
 const NOTE_VALUE_OPTIONS: NoteValue[] = [2, 4, 8];
@@ -28,21 +29,8 @@ export default function Metronome() {
     tapTempo,
   } = useMetronome();
 
-  // Spacebar to toggle metronome
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input
-      if (e.target instanceof HTMLInputElement) return;
-      
-      if (e.code === "Space") {
-        e.preventDefault();
-        toggle();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggle]);
+  useSpaceToggle(toggle);
+  useWakeLock(isPlaying);
 
   return (
     <div className="flex justify-center py-10 px-4">

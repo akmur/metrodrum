@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import * as Tone from "tone";
 import { useAudio } from "@/providers/AudioProvider";
+import { usePersistentState } from "./usePersistentState";
 
 export type Beats = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 12;
 export type NoteValue = 2 | 4 | 8;
@@ -55,17 +56,32 @@ const createSynthForPreset = (preset: SoundPreset): Tone.Synth | Tone.MembraneSy
 
 export function useMetronome(): MetronomeState {
   const { isAudioStarted, startAudio } = useAudio();
-  const [bpm, setBpmState] = useState(90);
-  const [beats, setBeatsState] = useState<Beats>(4);
-  const [noteValue, setNoteValueState] = useState<NoteValue>(4);
-  const [soundPreset, setSoundPresetState] = useState<SoundPreset>("sticks");
-  const [accentEnabled, setAccentEnabled] = useState(true);
+  const [bpm, setBpmState] = usePersistentState<number>(
+    "metrodrum-metronome-bpm", 90,
+    (v): v is number => typeof v === "number" && v >= 40 && v <= 240,
+  );
+  const [beats, setBeatsState] = usePersistentState<Beats>(
+    "metrodrum-metronome-beats", 4,
+    (v): v is Beats => typeof v === "number" && [1, 2, 3, 4, 5, 6, 7, 8, 9, 12].includes(v),
+  );
+  const [noteValue, setNoteValueState] = usePersistentState<NoteValue>(
+    "metrodrum-metronome-note-value", 4,
+    (v): v is NoteValue => v === 2 || v === 4 || v === 8,
+  );
+  const [soundPreset, setSoundPresetState] = usePersistentState<SoundPreset>(
+    "metrodrum-metronome-sound", "sticks",
+    (v): v is SoundPreset => v === "click" || v === "beep" || v === "tick" || v === "sticks",
+  );
+  const [accentEnabled, setAccentEnabled] = usePersistentState<boolean>(
+    "metrodrum-metronome-accent", true,
+    (v): v is boolean => typeof v === "boolean",
+  );
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(-1);
 
   const synthRef = useRef<Tone.Synth | Tone.MembraneSynth | null>(null);
   const sticksSamplerRef = useRef<Tone.Sampler | null>(null);
-  const accentEnabledRef = useRef(true);
+  const accentEnabledRef = useRef(accentEnabled);
   const loopRef = useRef<Tone.Loop | null>(null);
   const beatRef = useRef(0);
   const tapTimesRef = useRef<number[]>([]);

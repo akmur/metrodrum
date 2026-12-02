@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 import { useTheme } from "@/providers/ThemeProvider";
 import MonitorControl from "@/components/MonitorControl";
 import InstrumentToggle from "@/components/InstrumentToggle";
 
 const LINKS = [
-  { to: "/metronome", label: "Metronome" },
-  { to: "/beats",     label: "Beats" },
+  { to: "/rhythm",    label: "Rhythm" },
   { to: "/fretboard", label: "Fretboard" },
   { to: "/blues",     label: "Blues" },
 ];
@@ -37,7 +36,7 @@ export default function Navbar() {
     <nav className="border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
       <div className="flex items-center justify-between px-6 py-3">
         <div className="flex items-center gap-6">
-          <span className="text-lg font-bold text-gray-900 dark:text-white">🥁 MetroDrum</span>
+          <Link to="/" className="text-lg font-bold text-gray-900 dark:text-white">🥁 MetroDrum</Link>
           {/* Desktop links */}
           <div className="hidden sm:flex gap-4">
             {LINKS.map(l => <NavItem key={l.to} to={l.to} label={l.label} />)}
