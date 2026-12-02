@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInput } from "@/providers/InputProvider";
 import { useInstrument } from "@/providers/InstrumentProvider";
+import { usePersistentState } from "@/hooks/usePersistentState";
 import { usePitchDetector } from "./usePitchDetector";
+import { cancelSpeech, noteToSpeech, speak, speechSupported, stringToSpeech } from "./speak";
 import FretStats from "./FretStats";
 import { loadStats, recordResult, saveStats, type Outcome, type StatsStore } from "./fret-stats";
 
@@ -37,6 +39,14 @@ export default function FindTheFret() {
   }, [instrument]);
   const [current, setCurrent] = useState<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
   const [count, setCount] = useState(0);
+  // Optional spoken prompt, so you don't have to look at the screen.
+  const [voice, setVoice] = usePersistentState<boolean>(
+    "metrodrum-fret-voice", false,
+    (v): v is boolean => typeof v === "boolean",
+  );
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  const canSpeak = speechSupported();
   const [stats, setStats] = useState<StatsStore>(loadStats);
 
   // Per-prompt bookkeeping for the stats: when it appeared, whether a wrong
@@ -113,9 +123,39 @@ export default function FindTheFret() {
     missedRef.current = false;
     recordedRef.current = false;
     setReady(false);
+
+    // With the voice on, don't listen while it speaks (the mic would hear it),
+    // and time the answer from the end of the announcement.
+    if (voiceRef.current && speechSupported()) {
+      let timer: ReturnType<typeof setTimeout>;
+      const open = () => {
+        timer = setTimeout(() => {
+          promptAtRef.current = performance.now();
+          setReady(true);
+        }, 400);
+      };
+      const stop = speak(
+        `${noteToSpeech(current.note)}, on the ${stringToSpeech(current.string, instrument)}`,
+        open,
+      );
+      const fallback = setTimeout(open, 6000);
+      return () => {
+        stop();
+        clearTimeout(timer);
+        clearTimeout(fallback);
+      };
+    }
+
     const t = setTimeout(() => setReady(true), 500);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
+
+  // Turning the voice off (or leaving the page) silences it right away.
+  useEffect(() => {
+    if (!voice) cancelSpeech();
+  }, [voice]);
+  useEffect(() => () => cancelSpeech(), []);
 
   // Auto-advance once the correct note has been detected for 150ms.
   useEffect(() => {
@@ -198,6 +238,20 @@ export default function FindTheFret() {
             </button>
           ))}
         </div>
+
+        {canSpeak && (
+          <button
+            role="switch"
+            aria-checked={voice}
+            onClick={() => setVoice(v => !v)}
+            className="flex items-center gap-3 text-sm font-medium text-gray-600 dark:text-gray-300"
+          >
+            <span className={`relative h-6 w-11 rounded-full transition-colors ${voice ? "bg-indigo-500" : "bg-gray-300 dark:bg-gray-700"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${voice ? "left-[22px]" : "left-0.5"}`} />
+            </span>
+            Say the note out loud
+          </button>
+        )}
 
         <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
           <span className={`h-2.5 w-2.5 rounded-full ${monitor ? "bg-green-400" : "bg-red-500"}`} aria-hidden />
