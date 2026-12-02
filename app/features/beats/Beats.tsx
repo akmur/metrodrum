@@ -8,18 +8,6 @@ import { useAudio } from "@/providers/AudioProvider";
 import { beats } from "virtual:beats-manifest";
 import { decodeAudio, nearestFile, stretchBuffer, trimBuffer } from "./audio-utils";
 
-/** Deterministic pseudo-waveform so each beat card has its own look. */
-function waveHeights(slug: string, n = 40): number[] {
-  let h = 2166136261;
-  for (const c of slug) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return Array.from({ length: n }, (_, i) => {
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    const r = ((h >>> 0) % 100) / 100;
-    const accent = i % 10 === 0 ? 1 : i % 10 === 5 ? 0.75 : 0.2 + r * 0.55;
-    return Math.round(10 + accent * 90);
-  });
-}
-
 export default function Beats() {
   const { isAudioStarted, startAudio } = useAudio();
 
@@ -157,21 +145,12 @@ export default function Beats() {
                       role="radio"
                       aria-checked={active}
                       onClick={() => setBeatSlug(b.slug)}
-                      className={`flex flex-col items-stretch gap-4 rounded-2xl border-2 p-5 text-left transition-all active:scale-[0.98] ${
+                      className={`flex flex-col items-start gap-1 rounded-2xl border-2 px-5 py-4 text-left transition-all active:scale-[0.98] ${
                         active
                           ? "border-indigo-500 bg-indigo-500/10"
                           : "border-gray-200 dark:border-[#23262f] bg-gray-50 dark:bg-gray-950/40 hover:border-gray-300 dark:hover:border-gray-700"
                       }`}
                     >
-                      <span className="flex h-16 items-center gap-[3px]" aria-hidden>
-                        {waveHeights(b.slug).map((h, i) => (
-                          <i
-                            key={i}
-                            style={{ height: `${h}%` }}
-                            className={`block min-w-[2px] flex-1 rounded-sm ${active ? "bg-indigo-500" : "bg-gray-300 dark:bg-gray-600"}`}
-                          />
-                        ))}
-                      </span>
                       <span className="font-display text-xl font-semibold capitalize text-gray-900 dark:text-white">{b.name}</span>
                       <span className="text-xs text-gray-500 dark:text-gray-400">
                         {b.bars} {b.bars === 1 ? "bar" : "bars"} · {Math.min(...bpms)}–{Math.max(...bpms)} BPM
