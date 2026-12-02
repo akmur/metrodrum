@@ -54,7 +54,10 @@ export default function Home() {
   let last: string | null = null;
   try { last = window.localStorage.getItem(LAST_PAGE_KEY); } catch { /* ignore */ }
   const all = sections.flatMap(s => s.cards);
-  const continueCard = last ? all.find(c => c.to === last) : undefined;
+  // Highlight the card for the page visited last (exact match, else same path).
+  const lastCard = last
+    ? all.find(c => c.to === last) ?? all.find(c => c.to.split("?")[0] === last!.split("?")[0])
+    : undefined;
 
   const stats = loadStats();
   const heatStrings = [...STRINGS_BY_INSTRUMENT[instrument]].reverse();
@@ -68,19 +71,6 @@ export default function Home() {
           Pick something to work on. Your settings are remembered on this device.
         </p>
       </div>
-
-      {continueCard && (
-        <Link
-          to={continueCard.to}
-          className="flex items-center justify-between rounded-2xl bg-indigo-500 px-7 py-6 text-[#1a1204] shadow-lg shadow-indigo-500/20 transition-transform active:scale-[0.99]"
-        >
-          <div>
-            <div className="text-xs font-semibold uppercase tracking-wider opacity-80">Continue</div>
-            <div className="font-display text-2xl font-bold">{continueCard.title}</div>
-          </div>
-          <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-        </Link>
-      )}
 
       {asked && (
         <Link
@@ -118,12 +108,16 @@ export default function Home() {
               <Link
                 key={card.to}
                 to={card.to}
-                className="flex flex-col gap-2 rounded-2xl border border-gray-200 bg-white p-6 transition-all hover:border-indigo-400 active:scale-[0.99] dark:border-[#23262f] dark:bg-gray-900"
+                className={`flex flex-col gap-2 rounded-2xl border p-6 transition-all active:scale-[0.99] ${
+                  card === lastCard
+                    ? "border-indigo-500 bg-indigo-500 text-[#1a1204] shadow-lg shadow-indigo-500/20"
+                    : "border-gray-200 bg-white hover:border-indigo-400 dark:border-[#23262f] dark:bg-gray-900"
+                }`}
               >
-                <span className="font-display text-xl font-semibold text-gray-900 dark:text-white">
+                <span className={`font-display text-xl font-semibold ${card === lastCard ? "text-[#1a1204]" : "text-gray-900 dark:text-white"}`}>
                   {card.title}
                 </span>
-                <span className="text-sm text-gray-500 dark:text-gray-400">{card.description}</span>
+                <span className={`text-sm ${card === lastCard ? "text-[#1a1204]/75" : "text-gray-500 dark:text-gray-400"}`}>{card.description}</span>
               </Link>
             ))}
           </div>
