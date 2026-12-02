@@ -3,7 +3,7 @@ import { useInput } from "@/providers/InputProvider";
 import { useInstrument } from "@/providers/InstrumentProvider";
 import { usePersistentState } from "@/hooks/usePersistentState";
 import { usePitchDetector } from "./usePitchDetector";
-import { cancelSpeech, noteToSpeech, speak, speechSupported, stringToSpeech } from "./speak";
+import { cancelSpeech, englishVoices, noteToSpeech, speak, speechSupported, stringToSpeech } from "./speak";
 import FretStats from "./FretStats";
 import { loadStats, recordResult, saveStats, type Outcome, type StatsStore } from "./fret-stats";
 
@@ -44,8 +44,23 @@ export default function FindTheFret() {
     "metrodrum-fret-voice", false,
     (v): v is boolean => typeof v === "boolean",
   );
+  const [voiceURI, setVoiceURI] = usePersistentState<string>(
+    "metrodrum-fret-voice-uri", "",
+    (v): v is string => typeof v === "string",
+  );
   const voiceRef = useRef(voice);
   voiceRef.current = voice;
+  const voiceURIRef = useRef(voiceURI);
+  voiceURIRef.current = voiceURI;
+  // Voices load asynchronously in most browsers.
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  useEffect(() => {
+    if (!speechSupported()) return;
+    const load = () => setVoices(englishVoices());
+    load();
+    window.speechSynthesis.addEventListener("voiceschanged", load);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", load);
+  }, []);
   const canSpeak = speechSupported();
   const [stats, setStats] = useState<StatsStore>(loadStats);
 
@@ -135,8 +150,9 @@ export default function FindTheFret() {
         }, 400);
       };
       const stop = speak(
-        `${noteToSpeech(current.note)}, on the ${stringToSpeech(current.string, instrument)}`,
+        `${noteToSpeech(current.note)}. On the ${stringToSpeech(current.string, instrument)}.`,
         open,
+        voiceURIRef.current || null,
       );
       const fallback = setTimeout(open, 6000);
       return () => {
@@ -258,6 +274,30 @@ export default function FindTheFret() {
           {monitor ? "Listening via Monitor" : "Activate the monitor to detect notes"}
         </span>
       </div>
+
+      {canSpeak && voice && voices.length > 0 && (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+          <label className="flex items-center gap-2">
+            Voice
+            <select
+              value={voiceURI}
+              onChange={e => setVoiceURI(e.target.value)}
+              className="rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
+            >
+              <option value="">Automatic (US English)</option>
+              {voices.map(v => (
+                <option key={v.voiceURI} value={v.voiceURI}>{v.name} · {v.lang}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            onClick={() => speak("A. Bee. See. Dee. Ee. Eff. Gee.", () => {}, voiceURI || null)}
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-100 dark:border-[#333847] dark:text-gray-200 dark:hover:bg-gray-800"
+          >
+            Test voice
+          </button>
+        </div>
+      )}
 
       {/* Prompt stage */}
       <div

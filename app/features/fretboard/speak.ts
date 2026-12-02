@@ -5,7 +5,7 @@ export const speechSupported = () =>
 
 // Spelled so engines say the letter name ("ay", "bee"…) and not a word like "a".
 const LETTER: Record<string, string> = {
-  A: "Ey", B: "Bee", C: "See", D: "Dee", E: "Ee", F: "Eff", G: "Gee",
+  A: "A", B: "Bee", C: "See", D: "Dee", E: "Ee", F: "Eff", G: "Gee",
 };
 
 export function noteToSpeech(note: string): string {
@@ -25,7 +25,7 @@ export function cancelSpeech() {
 }
 
 /** Speaks `text`; `onDone` fires when it ends (or fails). Returns a cancel function. */
-export function speak(text: string, onDone: () => void): () => void {
+export function speak(text: string, onDone: () => void, voiceURI?: string | null): () => void {
   if (!speechSupported()) {
     onDone();
     return () => {};
@@ -35,7 +35,11 @@ export function speak(text: string, onDone: () => void): () => void {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = "en-US";
   u.rate = 0.95;
-  const voice = synth.getVoices().find(v => v.lang.toLowerCase().startsWith("en"));
+  const voices = synth.getVoices();
+  const voice =
+    (voiceURI ? voices.find(v => v.voiceURI === voiceURI) : undefined) ??
+    voices.find(v => v.lang.replace("_", "-").toLowerCase() === "en-us") ??
+    voices.find(v => v.lang.toLowerCase().startsWith("en"));
   if (voice) u.voice = voice;
   let done = false;
   const finish = () => {
@@ -50,4 +54,14 @@ export function speak(text: string, onDone: () => void): () => void {
     done = true;
     synth.cancel();
   };
+}
+
+/** English voices installed in this browser, US ones first. */
+export function englishVoices(): SpeechSynthesisVoice[] {
+  if (!speechSupported()) return [];
+  const rank = (v: SpeechSynthesisVoice) => (v.lang.replace("_", "-").toLowerCase() === "en-us" ? 0 : 1);
+  return window.speechSynthesis
+    .getVoices()
+    .filter(v => v.lang.toLowerCase().startsWith("en"))
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
