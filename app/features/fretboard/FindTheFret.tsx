@@ -19,6 +19,8 @@ function pickRandom<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+const WRONG_HOLD_MS = 350;
+
 export default function FindTheFret() {
   const { instrument } = useInstrument();
   const STRINGS: readonly string[] = STRINGS_BY_INSTRUMENT[instrument];
@@ -42,6 +44,9 @@ export default function FindTheFret() {
   const promptAtRef = useRef(0);
   const missedRef = useRef(false);
   const recordedRef = useRef(true);
+  // Pitch classes of the current and previous prompt (the old note may still ring).
+  const lastPcRef = useRef<number | null>(null);
+  const prevPcRef = useRef<number | null>(null);
 
   const record = useCallback((outcome: Outcome, ms: number | null) => {
     if (recordedRef.current || !currentRef.current) return;
@@ -103,6 +108,8 @@ export default function FindTheFret() {
   useEffect(() => {
     if (!current) return;
     promptAtRef.current = performance.now();
+    prevPcRef.current = lastPcRef.current;
+    lastPcRef.current = NOTES.indexOf(current.note);
     missedRef.current = false;
     recordedRef.current = false;
     setReady(false);
@@ -120,8 +127,14 @@ export default function FindTheFret() {
   }, [isMatch, ready, nextPrompt, record]);
 
   // A wrong note heard after the grace period means it wasn't right first time.
+  // Only a wrong note that is *held* counts: brief flickers from the pick
+  // attack, octave glitches and the previous note still ringing are ignored.
   useEffect(() => {
-    if (ready && detectedNote && !isMatch) missedRef.current = true;
+    if (!ready || !detectedNote || isMatch) return;
+    const pc = detectedNote.midi % 12;
+    if (pc === prevPcRef.current) return;
+    const t = setTimeout(() => { missedRef.current = true; }, WRONG_HOLD_MS);
+    return () => clearTimeout(t);
   }, [ready, detectedNote, isMatch]);
 
   const toggleString = (s: StringName) => {
