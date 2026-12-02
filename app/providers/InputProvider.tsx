@@ -33,7 +33,7 @@ interface InputContextValue {
   error: string | null;
   monitor: boolean;
   setMonitor: (on: boolean) => void;
-  /** Monitor tone: dry passthrough, clean + reverb, or crunch + reverb. */
+  /** Monitor tone: clean or crunch, both with reverb. */
   tone: MonitorTone;
   setTone: (tone: MonitorTone) => void;
   /** Monitor volume, 0–100. */
@@ -52,7 +52,7 @@ export function InputProvider({ children }: { children: ReactNode }) {
 
   const [deviceId, setDeviceIdState] = useState("");
   const [monitor, setMonitor] = useState(false);
-  const [tone, setToneState] = useState<MonitorTone>("dry");
+  const [tone, setToneState] = useState<MonitorTone>("clean");
   const [volume, setVolume] = useState(60);
   const [consumers, setConsumers] = useState(0);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -71,7 +71,8 @@ export function InputProvider({ children }: { children: ReactNode }) {
     const saved = window.localStorage.getItem(DEVICE_STORAGE_KEY);
     if (saved) setDeviceIdState(saved);
     const savedTone = window.localStorage.getItem(TONE_STORAGE_KEY);
-    if (savedTone === "dry" || savedTone === "clean" || savedTone === "crunch") {
+    // "dry" is no longer offered; anyone who had it saved gets the default.
+    if (savedTone === "clean" || savedTone === "crunch") {
       setToneState(savedTone);
     }
   }, []);

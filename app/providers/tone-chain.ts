@@ -1,9 +1,8 @@
 export type MonitorTone = "dry" | "clean" | "crunch";
 
 export const MONITOR_TONES: Array<{ value: MonitorTone; label: string }> = [
-  { value: "dry", label: "Dry" },
-  { value: "clean", label: "Clean + reverb" },
-  { value: "crunch", label: "Crunch + reverb" },
+  { value: "clean", label: "Clean" },
+  { value: "crunch", label: "Crunch" },
 ];
 
 interface TonePreset {
