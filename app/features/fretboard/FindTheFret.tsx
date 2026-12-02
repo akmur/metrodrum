@@ -33,6 +33,7 @@ export default function FindTheFret() {
   }, [instrument]);
   const [current, setCurrent] = useState<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
   const [listen, setListen] = useState(false);
+  const [count, setCount] = useState(0);
 
   const {
     stream,
@@ -84,6 +85,7 @@ export default function FindTheFret() {
   // Auto-advance once the correct note has been detected for 150ms.
   useEffect(() => {
     if (!isMatch || !ready) return;
+    setCount(c => c + 1);
     const t = setTimeout(() => nextPrompt(), 150);
     return () => clearTimeout(t);
   }, [isMatch, ready, nextPrompt]);
@@ -95,127 +97,149 @@ export default function FindTheFret() {
   const reset = () => {
     setSelected(Object.fromEntries(STRINGS.map(s => [s, true])) as Record<StringName, boolean>);
     setCurrent(null);
+    setCount(0);
   };
 
+  const matched = started && shouldListen && ready && isMatch;
+  const btnPrimary =
+    "rounded-xl px-8 py-3.5 text-base font-bold text-[#1a1204] bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors active:scale-95";
+  const btnSecondary =
+    "rounded-xl px-8 py-3.5 text-base font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-transparent dark:border dark:border-[#333847] hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors active:scale-95";
+
   return (
-    <div className="w-full max-w-5xl bg-gray-50 dark:bg-gray-900 dark:border dark:border-[#23262f] rounded-2xl shadow-md p-6 flex flex-col gap-6">
-      <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 tracking-tight">
-        Find the fret
-      </h2>
-
-      {/* String checkboxes */}
-      <div className="flex flex-col gap-3">
-        <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-          Strings
-        </span>
-        <div className="flex flex-wrap gap-4">
-          {STRINGS.map(s => (
-            <label
-              key={s}
-              className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={selected[s]}
-                onChange={() => toggleString(s)}
-                className="w-4 h-4 accent-indigo-500"
-              />
-              {s}
-            </label>
-          ))}
-        </div>
-
-        {!monitor && (
-          <>
-            <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer mt-2">
-              <input
-                type="checkbox"
-                checked={listen}
-                onChange={e => setListen(e.target.checked)}
-                className="w-4 h-4 accent-indigo-500"
-              />
-              Listen to my {instrument}
-            </label>
-            <p className="ml-6 max-w-md text-xs text-gray-500 dark:text-gray-400">
-              Detects the notes you play from your instrument and moves to the next
-              prompt as soon as you hit the right one. Pick the input device in the
-              Monitor menu.
-            </p>
-          </>
-        )}
-
-        {monitor && (
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            Monitoring is on — listening automatically. Input settings are in the Monitor menu.
+    <div className="w-full max-w-3xl bg-gray-50 dark:bg-gray-900 dark:border dark:border-[#23262f] rounded-3xl shadow-md p-6 sm:p-8 flex flex-col gap-6">
+      {/* Header: title + counter */}
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Find the fret</h2>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            Play the note on the string shown. Right note, next prompt.
           </p>
+        </div>
+        {started && (
+          <div className="flex flex-col items-center rounded-xl bg-white dark:bg-gray-950/60 border border-gray-200 dark:border-[#23262f] px-4 py-2 min-w-[5rem]">
+            <span className="font-display text-2xl font-bold leading-tight text-indigo-500">{count}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-400">Found</span>
+          </div>
         )}
       </div>
 
-      {/* Prompt */}
-      {started && current && (
-        <div className="flex flex-col items-center gap-1 py-4">
-          <span className="text-sm text-gray-400 dark:text-gray-500">Find</span>
-          <span className="font-display text-[8rem] leading-none font-bold text-amber-500 tracking-tighter">
-            {current.note}
-          </span>
-          <span className="text-lg text-gray-600 dark:text-gray-300">
-            on the <strong className="text-indigo-600 dark:text-indigo-400">{current.string}</strong> string
-          </span>
-
-          {shouldListen && (
-            <div className="mt-3">
-              {micError ? (
-                <span className="text-sm text-red-500 dark:text-red-400">
-                  Input error: {micError}
-                </span>
-              ) : !ready ? (
-                <span className="text-sm text-gray-400 dark:text-gray-500">
-                  Get ready…
-                </span>
-              ) : detectedNote ? (
-                <span
-                  className={`text-xl font-bold ${
-                    isMatch
-                      ? "text-green-600 dark:text-green-400"
-                      : "text-red-600 dark:text-red-400"
-                  }`}
-                >
-                  {NOTES[detectedNote.midi % 12]} {isMatch ? "✓" : "✗"}
-                </span>
-              ) : (
-                <span className="text-sm text-gray-400 dark:text-gray-500">
-                  {stream ? "Listening…" : "Connecting…"}
-                </span>
-              )}
-            </div>
-          )}
+      {/* Strings + listening */}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex items-center gap-2" role="group" aria-label="Strings to practise">
+          <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">Strings</span>
+          {STRINGS.map(s => (
+            <button
+              key={s}
+              onClick={() => toggleString(s)}
+              aria-pressed={selected[s]}
+              className={`h-9 w-9 rounded-lg text-sm font-bold transition-colors ${
+                selected[s]
+                  ? "bg-indigo-500 text-[#1a1204]"
+                  : "bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-300 dark:hover:bg-gray-700"
+              }`}
+            >
+              {s}
+            </button>
+          ))}
         </div>
-      )}
+
+        {monitor ? (
+          <span className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+            <span className="h-2 w-2 rounded-full bg-green-400" aria-hidden />
+            Listening via Monitor
+          </span>
+        ) : (
+          <button
+            role="switch"
+            aria-checked={listen}
+            onClick={() => setListen(l => !l)}
+            className="flex items-center gap-3 text-sm font-medium text-gray-600 dark:text-gray-300"
+          >
+            <span className={`relative h-6 w-11 rounded-full transition-colors ${listen ? "bg-indigo-500" : "bg-gray-300 dark:bg-gray-700"}`}>
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${listen ? "left-[22px]" : "left-0.5"}`} />
+            </span>
+            Listen to my {instrument}
+          </button>
+        )}
+      </div>
+
+      {/* Prompt stage */}
+      <div
+        className={`flex min-h-[22rem] flex-col items-center justify-center gap-2 rounded-2xl border-2 px-6 py-8 text-center transition-colors duration-150 ${
+          matched
+            ? "border-green-400 bg-green-400/10"
+            : "border-gray-200 bg-white dark:border-[#23262f] dark:bg-gray-950/50"
+        }`}
+        aria-live="polite"
+      >
+        {started && current ? (
+          <>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">Find</span>
+            <span
+              className={`font-display text-[9rem] leading-none font-bold tracking-tighter transition-colors ${
+                matched ? "text-green-400" : "text-amber-500"
+              }`}
+            >
+              {current.note}
+            </span>
+            <span className="flex items-center gap-3 text-xl text-gray-600 dark:text-gray-300">
+              on the
+              <b className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg bg-indigo-500/15 px-3 font-display text-indigo-600 dark:text-indigo-400">
+                {current.string}
+              </b>
+              string
+            </span>
+
+            {shouldListen && (
+              <div className="mt-4 flex h-9 items-center">
+                {micError ? (
+                  <span className="rounded-full bg-red-400/15 px-4 py-1.5 text-sm font-semibold text-red-500 dark:text-red-400">
+                    Input error: {micError}
+                  </span>
+                ) : !ready ? (
+                  <span className="rounded-full border border-gray-200 px-4 py-1.5 text-sm text-gray-400 dark:border-[#2a2e3a]">
+                    Get ready…
+                  </span>
+                ) : detectedNote ? (
+                  <span
+                    className={`rounded-full px-4 py-1.5 text-sm font-bold ${
+                      isMatch
+                        ? "bg-green-400/15 text-green-600 dark:text-green-400"
+                        : "bg-red-400/15 text-red-600 dark:text-red-400"
+                    }`}
+                  >
+                    Heard {NOTES[detectedNote.midi % 12]} · {isMatch ? "correct" : "try again"}
+                  </span>
+                ) : (
+                  <span className="rounded-full border border-gray-200 px-4 py-1.5 text-sm text-gray-400 dark:border-[#2a2e3a]">
+                    {stream ? "Listening for your note" : "Connecting…"}
+                  </span>
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <span className="font-display text-7xl font-bold leading-none text-gray-300 dark:text-gray-700" aria-hidden>?</span>
+            <p className="mt-3 max-w-xs text-sm text-gray-500 dark:text-gray-400">
+              You'll get a note and a string at random. Find it on your {instrument} and play it.
+            </p>
+          </>
+        )}
+      </div>
 
       {/* Buttons */}
       <div className="flex justify-center gap-3">
         {started ? (
           <>
-            <button
-              onClick={nextPrompt}
-              disabled={activeStrings.length === 0}
-              className="rounded-xl px-7 py-3 text-base font-bold text-[#1a1204] bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
+            <button onClick={nextPrompt} disabled={activeStrings.length === 0} className={btnPrimary}>
               Next
             </button>
-            <button
-              onClick={reset}
-              className="rounded-xl px-7 py-3 text-base font-semibold text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-transparent dark:border dark:border-[#333847] hover:bg-gray-200 dark:hover:bg-gray-800 transition-colors"
-            >
-              Reset
-            </button>
+            <button onClick={reset} className={btnSecondary}>Reset</button>
           </>
         ) : (
-          <button
-            onClick={nextPrompt}
-            disabled={activeStrings.length === 0}
-            className="rounded-xl px-7 py-3 text-base font-bold text-[#1a1204] bg-indigo-500 hover:bg-indigo-600 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
+          <button onClick={nextPrompt} disabled={activeStrings.length === 0} className={btnPrimary}>
             Start
           </button>
         )}
