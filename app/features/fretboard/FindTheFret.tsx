@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useInput } from "@/providers/InputProvider";
 import { usePitchDetector } from "./usePitchDetector";
-import { useAudioInputs } from "./useAudioInputs";
 
 const STRINGS = ["E", "A", "D", "G", "B", "e"] as const;
 type StringName = (typeof STRINGS)[number];
@@ -8,8 +8,6 @@ type StringName = (typeof STRINGS)[number];
 const NOTES = [
   "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
 ] as const;
-
-const INPUT_STORAGE_KEY = "metrodrum:fretboard-input";
 
 function pickRandom<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -21,43 +19,39 @@ export default function FindTheFret() {
   );
   const [current, setCurrent] = useState<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
   const [listen, setListen] = useState(false);
-  const [deviceId, setDeviceId] = useState("");
-  const { inputs, refresh } = useAudioInputs();
+
+  const {
+    devices,
+    deviceId,
+    setDeviceId,
+    stream,
+    acquireStream,
+    releaseStream,
+    monitor,
+    setMonitor,
+    volume,
+    setVolume,
+    latencyMs,
+    error: inputError,
+  } = useInput();
 
   const activeStrings = useMemo(() => STRINGS.filter(s => selected[s]), [selected]);
 
   const started = current !== null;
-  const { note: detectedNote, error: micError, listening } = usePitchDetector(
+  const { note: detectedNote, error: detectionError } = usePitchDetector(
     listen && started,
-    deviceId,
+    stream,
   );
+  const micError = inputError ?? detectionError;
 
-  // Restore the remembered input after mount so SSR output stays stable.
+  // Keep the shared input stream open while this page is listening.
   useEffect(() => {
-    const saved = window.localStorage.getItem(INPUT_STORAGE_KEY);
-    if (saved) setDeviceId(saved);
-  }, []);
+    if (!listen) return;
+    acquireStream();
+    return () => releaseStream();
+  }, [listen, acquireStream, releaseStream]);
 
-  // Device labels only appear once mic permission is granted; refresh then.
-  useEffect(() => {
-    if (listening) refresh();
-  }, [listening, refresh]);
-
-  // Selected device is gone (e.g. interface unplugged) — back to system default.
-  useEffect(() => {
-    if (!listening || !deviceId) return;
-    const available = inputs.filter(d => d.deviceId);
-    if (available.length > 0 && !available.some(d => d.deviceId === deviceId)) {
-      setDeviceId("");
-      window.localStorage.removeItem(INPUT_STORAGE_KEY);
-    }
-  }, [listening, inputs, deviceId]);
-
-  const chooseInput = (id: string) => {
-    setDeviceId(id);
-    if (id) window.localStorage.setItem(INPUT_STORAGE_KEY, id);
-    else window.localStorage.removeItem(INPUT_STORAGE_KEY);
-  };
+  const showInputControls = listen || monitor;
 
   const targetPc = current ? NOTES.indexOf(current.note) : null;
   const isMatch = detectedNote !== null && targetPc !== null && detectedNote.midi % 12 === targetPc;
@@ -133,23 +127,61 @@ export default function FindTheFret() {
           Listen to microphone
         </label>
 
-        {listen && (
+        {showInputControls && (
           <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 ml-6">
             <span className="text-gray-500 dark:text-gray-400">Input</span>
             <select
               value={deviceId}
-              onChange={e => chooseInput(e.target.value)}
+              onChange={e => setDeviceId(e.target.value)}
               aria-label="Audio input device"
               className="rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 py-1.5 text-sm text-gray-700 dark:text-gray-200"
             >
               <option value="">System default</option>
-              {inputs.filter(d => d.deviceId).map(d => (
+              {devices.filter(d => d.deviceId).map(d => (
                 <option key={d.deviceId} value={d.deviceId}>
                   {d.label}
                 </option>
               ))}
             </select>
           </label>
+        )}
+
+        {showInputControls && (
+          <div className="ml-6 flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer">
+              <input
+                type="checkbox"
+                checked={monitor}
+                onChange={e => setMonitor(e.target.checked)}
+                className="w-4 h-4 accent-indigo-500"
+              />
+              Monitor through speakers
+            </label>
+
+            {monitor && (
+              <>
+                <label className="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-300">
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={volume}
+                    onChange={e => setVolume(Number(e.target.value))}
+                    aria-label="Monitor volume"
+                    className="w-40 accent-indigo-500"
+                  />
+                  <span className="text-xs text-gray-500 dark:text-gray-400 w-9">
+                    {volume}%
+                  </span>
+                </label>
+                <p className="text-xs text-amber-600 dark:text-amber-400 max-w-md">
+                  Use headphones or an instrument input — with the built-in mic and
+                  speakers the signal will feed back.
+                  {latencyMs !== null && ` Output latency: ~${latencyMs} ms.`}
+                </p>
+              </>
+            )}
+          </div>
         )}
       </div>
 
@@ -186,7 +218,7 @@ export default function FindTheFret() {
                 </span>
               ) : (
                 <span className="text-sm text-gray-400 dark:text-gray-500">
-                  {listening ? "Listening…" : "Connecting…"}
+                  {stream ? "Listening…" : "Connecting…"}
                 </span>
               )}
             </div>

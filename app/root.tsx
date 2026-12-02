@@ -9,6 +9,7 @@ import {
 
 import type { Route } from "./+types/root";
 import { AudioProvider } from "@/providers/AudioProvider";
+import { InputProvider } from "@/providers/InputProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import "./app.css";
 
@@ -56,7 +57,9 @@ export default function App() {
   return (
     <ThemeProvider>
       <AudioProvider>
-        <Outlet />
+        <InputProvider>
+          <Outlet />
+        </InputProvider>
       </AudioProvider>
     </ThemeProvider>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NavLink } from "react-router";
 import { useTheme } from "@/providers/ThemeProvider";
+import MonitorControl from "@/components/MonitorControl";
 
 const LINKS = [
   { to: "/metronome", label: "Metronome" },
@@ -44,6 +45,8 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Input monitoring — available on every page */}
+          <MonitorControl />
           {/* Theme toggle */}
           <button
             onClick={toggleTheme}
