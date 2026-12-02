@@ -2,12 +2,12 @@ import { useState } from "react";
 import { NavLink } from "react-router";
 import { useTheme } from "@/providers/ThemeProvider";
 import MonitorControl from "@/components/MonitorControl";
+import InstrumentToggle from "@/components/InstrumentToggle";
 
 const LINKS = [
   { to: "/metronome", label: "Metronome" },
   { to: "/beats",     label: "Beats" },
   { to: "/fretboard", label: "Fretboard" },
-  { to: "/triads",    label: "Triads" },
   { to: "/blues",     label: "Blues" },
 ];
 
@@ -45,6 +45,8 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Guitar / Bass — applies to every page */}
+          <InstrumentToggle />
           {/* Input monitoring — available on every page */}
           <MonitorControl />
           {/* Theme toggle */}

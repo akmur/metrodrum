@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useInput } from "@/providers/InputProvider";
+import { useInstrument } from "@/providers/InstrumentProvider";
 import { usePitchDetector } from "./usePitchDetector";
 
-const STRINGS = ["E", "A", "D", "G", "B", "e"] as const;
-type StringName = (typeof STRINGS)[number];
+const GUITAR_STRINGS = ["E", "A", "D", "G", "B", "e"] as const;
+const BASS_STRINGS = ["E", "A", "D", "G"] as const;
+type StringName = string;
+
+const allSelected = (strings: readonly StringName[]) =>
+  Object.fromEntries(strings.map(s => [s, true])) as Record<StringName, boolean>;
 
 const NOTES = [
   "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
@@ -14,9 +19,9 @@ function pickRandom<T>(arr: readonly T[]): T {
 }
 
 export default function FindTheFret() {
-  const [selected, setSelected] = useState<Record<StringName, boolean>>(
-    () => Object.fromEntries(STRINGS.map(s => [s, true])) as Record<StringName, boolean>
-  );
+  const { instrument } = useInstrument();
+  const STRINGS: readonly StringName[] = instrument === "bass" ? BASS_STRINGS : GUITAR_STRINGS;
+  const [selected, setSelected] = useState<Record<StringName, boolean>>(() => allSelected(STRINGS));
   const [current, setCurrent] = useState<{ note: (typeof NOTES)[number]; string: StringName } | null>(null);
   const [listen, setListen] = useState(false);
 
@@ -28,7 +33,14 @@ export default function FindTheFret() {
     error: inputError,
   } = useInput();
 
-  const activeStrings = useMemo(() => STRINGS.filter(s => selected[s]), [selected]);
+  // Switching instrument resets the string selection and the current prompt.
+  useEffect(() => {
+    setSelected(allSelected(STRINGS));
+    setCurrent(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [instrument]);
+
+  const activeStrings = useMemo(() => STRINGS.filter(s => selected[s]), [selected, STRINGS]);
 
   // Monitoring already implies listening; the checkbox is only needed otherwise.
   const shouldListen = listen || monitor;
@@ -78,7 +90,7 @@ export default function FindTheFret() {
   };
 
   const reset = () => {
-    setSelected(Object.fromEntries(STRINGS.map(s => [s, true])) as Record<StringName, boolean>);
+    setSelected(allSelected(STRINGS));
     setCurrent(null);
   };
 

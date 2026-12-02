@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import * as Tone from "tone";
 import { useAudio } from "@/providers/AudioProvider";
+import { useInstrument } from "@/providers/InstrumentProvider";
 
 const CHROMATIC = [
   "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
@@ -85,7 +86,8 @@ export default function Fretboard() {
   const [pos, setPos] = useState<{ string: number; fret: number } | null>(null);
   const [answered, setAnswered] = useState<"correct" | "wrong" | null>(null);
   const [wrongLabel, setWrongLabel] = useState<string | null>(null);
-  const [isBass, setIsBass] = useState(false);
+  const { instrument } = useInstrument();
+  const isBass = instrument === "bass";
 
   const stringLabels = isBass ? BASS_LABELS : GUITAR_LABELS;
   const openIdx = isBass ? BASS_OPEN_IDX : GUITAR_OPEN_IDX;
@@ -278,16 +280,6 @@ export default function Fretboard() {
           ))}
         </div>
 
-        {/* Bass toggle */}
-        <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 select-none cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isBass}
-            onChange={e => setIsBass(e.target.checked)}
-            className="w-4 h-4 accent-indigo-500"
-          />
-          Bass (4 strings)
-        </label>
       </div>
     </div>
   );

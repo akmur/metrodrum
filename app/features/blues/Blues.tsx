@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import * as Tone from "tone";
 import { useAudio } from "@/providers/AudioProvider";
+import { useInstrument } from "@/providers/InstrumentProvider";
 import ChordDiagram from "@/features/chords/ChordDiagram";
 import { CHORDS, OPEN_STRING_MIDI } from "@/features/chords/chord-data";
 import {
@@ -15,6 +16,24 @@ import {
 
 const DEGREE_LABELS: Record<BluesDegree, string> = { I7: "I7", IV7: "IV7", V7: "V7" };
 
+// Bass: root / fifth / octave for a chord, in the low register (E1–D#2 for the root).
+const NATURAL_PC: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+
+function bassLine(chordName: string) {
+  const rootName = chordName.slice(0, -1); // "E7" -> "E"
+  const rootMidi = 28 + ((NATURAL_PC[rootName] - 4 + 12) % 12);
+  const midis = [rootMidi, rootMidi + 7, rootMidi + 12];
+  return {
+    midis,
+    labels: [
+      { role: "Root", note: NOTE_NAMES[midis[0] % 12] },
+      { role: "5th", note: NOTE_NAMES[midis[1] % 12] },
+      { role: "Octave", note: NOTE_NAMES[midis[2] % 12] },
+    ],
+  };
+}
+
 // Available loop files: { bpm, url }
 const LOOPS = [
   { bpm: 80,  url: "/samples/blues/blues-loop-80bpm.m4a"  },
@@ -27,6 +46,8 @@ type LoopBpm = (typeof LOOPS)[number]["bpm"];
 
 export default function Blues() {
   const { isAudioStarted, startAudio } = useAudio();
+  const { instrument } = useInstrument();
+  const isBass = instrument === "bass";
   const arpeggioSynthRef = useRef<Tone.Synth | null>(null);
   const clickSynthRef = useRef<Tone.Synth | null>(null);
   const loopRef = useRef<Tone.Loop | null>(null);
@@ -138,6 +159,7 @@ export default function Blues() {
   const playChord = useCallback(async (degree: BluesDegree) => {
     const chordDef = CHORDS.find(c => c.name === chordMap[degree]);
     if (!chordDef) return;
+    const bass = isBass ? bassLine(chordMap[degree]) : null;
     if (!isAudioStarted) await startAudio();
     if (!arpeggioSynthRef.current) {
       arpeggioSynthRef.current = new Tone.Synth({
@@ -148,7 +170,13 @@ export default function Blues() {
     }
     const now = Tone.now();
     let step = 0;
-    chordDef.frets.forEach((fret, i) => {
+    if (bass) {
+      bass.midis.forEach((midi, i) => {
+        arpeggioSynthRef.current!.triggerAttackRelease(
+          Tone.Frequency(midi, "midi").toNote(), "8n", now + i * 0.2,
+        );
+      });
+    } else chordDef.frets.forEach((fret, i) => {
       if (fret < 0) return;
       arpeggioSynthRef.current!.triggerAttackRelease(
         Tone.Frequency(OPEN_STRING_MIDI[i] + fret, "midi").toNote(), "8n", now + step * 0.08,
@@ -157,7 +185,7 @@ export default function Blues() {
     });
     setHighlighted(degree);
     setTimeout(() => setHighlighted(null), 700);
-  }, [isAudioStarted, startAudio, chordMap]);
+  }, [isAudioStarted, startAudio, chordMap, isBass]);
 
   const activeDegree = currentBar !== null ? PROGRESSION[currentBar] : null;
 
@@ -166,7 +194,7 @@ export default function Blues() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">12-Bar Blues</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Scegli una chiave e suona insieme alla progressione
+          Pick a key and play along with the progression
         </p>
       </div>
 
@@ -176,7 +204,7 @@ export default function Blues() {
           {/* Key selector */}
           <fieldset>
             <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
-              Chiave
+              Key
             </legend>
             <div className="flex gap-2 flex-wrap">
               {BLUES_KEYS.map(k => (
@@ -198,7 +226,7 @@ export default function Blues() {
           {/* 12-bar grid */}
           <div>
             <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-2">
-              Progressione
+              Progression
             </p>
             <div className="grid grid-cols-4 gap-2">
               {PROGRESSION.map((degree, i) => {
@@ -225,12 +253,13 @@ export default function Blues() {
           {/* Chord diagrams */}
           <div>
             <p className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-3">
-              Accordi
+              {isBass ? "Bass notes" : "Chords"}
             </p>
             <div className="flex flex-wrap gap-6">
               {(["I7", "IV7", "V7"] as BluesDegree[]).map(degree => {
                 const chordDef = CHORDS.find(c => c.name === chordMap[degree]);
                 if (!chordDef) return null;
+                const bass = isBass ? bassLine(chordMap[degree]) : null;
                 const isActive = activeDegree === degree || highlighted === degree;
                 return (
                   <div
@@ -242,7 +271,24 @@ export default function Blues() {
                     <span className={`text-[11px] font-bold text-white rounded-md px-2 py-0.5 ${DEGREE_BADGE_COLORS[degree]}`}>
                       {degree}
                     </span>
-                    <ChordDiagram chord={chordDef} onClick={() => playChord(degree)} />
+                    {bass ? (
+                      <button
+                        onClick={() => playChord(degree)}
+                        className="flex flex-col items-center gap-2 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 px-5 py-4 transition-all active:scale-95"
+                      >
+                        <span className="text-lg font-bold text-gray-900 dark:text-white">{chordMap[degree]}</span>
+                        <div className="flex gap-3">
+                          {bass.labels.map(l => (
+                            <div key={l.role} className="flex flex-col items-center">
+                              <span className="text-xl font-black text-gray-900 dark:text-white">{l.note}</span>
+                              <span className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500">{l.role}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </button>
+                    ) : (
+                      <ChordDiagram chord={chordDef} onClick={() => playChord(degree)} />
+                    )}
                   </div>
                 );
               })}
