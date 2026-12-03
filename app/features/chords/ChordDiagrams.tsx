@@ -1,18 +1,7 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useState } from "react";
 import ChordDiagram from "./ChordDiagram";
 import { CHORDS, ROOTS, QUALITIES, type Root, type Quality, type ChordDef } from "./chord-data";
-
-const QUALITY_LABELS: Record<Quality, string> = {
-  maj: "Major",
-  min: "Minor",
-  "7": "Dom 7",
-  maj7: "Maj 7",
-  m7: "Min 7",
-  dim: "Dim",
-  aug: "Aug",
-  sus2: "Sus2",
-  sus4: "Sus4",
-};
 
 function FilterButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
@@ -30,6 +19,7 @@ function FilterButton({ label, active, onClick }: { label: string; active: boole
 }
 
 function ChordModal({ chord, onClose }: { chord: ChordDef; onClose: () => void }) {
+  const { t } = useI18n();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
@@ -41,7 +31,7 @@ function ChordModal({ chord, onClose }: { chord: ChordDef; onClose: () => void }
       >
         <button
           onClick={onClose}
-          aria-label="Close"
+          aria-label={t.common.close}
           className="absolute top-4 right-4 rounded-full p-1.5 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -49,7 +39,7 @@ function ChordModal({ chord, onClose }: { chord: ChordDef; onClose: () => void }
           </svg>
         </button>
         <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 tracking-tight">
-          {chord.name}
+          {t.note(chord.name)}
         </h2>
         <ChordDiagram chord={chord} size={2.5} />
       </div>
@@ -58,6 +48,7 @@ function ChordModal({ chord, onClose }: { chord: ChordDef; onClose: () => void }
 }
 
 export default function ChordDiagrams() {
+  const { t } = useI18n();
   const [activeRoot, setActiveRoot] = useState<Root | null>(null);
   const [activeQuality, setActiveQuality] = useState<Quality | null>(null);
   const [selectedChord, setSelectedChord] = useState<ChordDef | null>(null);
@@ -77,13 +68,13 @@ export default function ChordDiagrams() {
           <div className="flex flex-col gap-4">
             <fieldset className="flex flex-col gap-2">
               <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                Root
+                {t.chords.root}
               </legend>
               <div className="flex flex-wrap gap-2">
                 {ROOTS.map(root => (
                   <FilterButton
                     key={root}
-                    label={root}
+                    label={t.note(root)}
                     active={activeRoot === root}
                     onClick={() => setActiveRoot(prev => prev === root ? null : root)}
                   />
@@ -93,13 +84,13 @@ export default function ChordDiagrams() {
 
             <fieldset className="flex flex-col gap-2">
               <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                Quality
+                {t.chords.quality}
               </legend>
               <div className="flex flex-wrap gap-2">
                 {QUALITIES.map(q => (
                   <FilterButton
                     key={q}
-                    label={QUALITY_LABELS[q]}
+                    label={t.chords.qualities[q]}
                     active={activeQuality === q}
                     onClick={() => setActiveQuality(prev => prev === q ? null : q)}
                   />
@@ -113,7 +104,7 @@ export default function ChordDiagrams() {
           {/* Chord grid */}
           {filteredChords.length === 0 ? (
             <p className="text-center text-sm text-gray-400 dark:text-gray-500 py-6">
-              No chords found for this combination.
+              {t.chords.none}
             </p>
           ) : (
             <div className="flex flex-wrap gap-4 justify-center">

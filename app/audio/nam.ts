@@ -1,3 +1,4 @@
+import { en, type Messages } from "@/i18n/en";
 import namProcessorUrl from "./nam-processor.js?worker&url";
 import namWasmUrl from "@opendaw/nam-wasm/nam.wasm?url";
 import { addReverb } from "@/providers/tone-chain";
@@ -24,10 +25,17 @@ function loadWorklet(ctx: AudioContext): Promise<void> {
   return p;
 }
 
+/** An error whose message can be shown in any of the app languages. */
+export class NamError extends Error {
+  constructor(readonly localize: (m: Messages) => string) {
+    super(localize(en));
+  }
+}
+
 function getWasmBinary(): Promise<ArrayBuffer> {
   if (!wasmBinary) {
     wasmBinary = fetch(namWasmUrl).then(r => {
-      if (!r.ok) throw new Error(`Could not load the NAM engine (${r.status})`);
+      if (!r.ok) throw new NamError(m => m.nam.engineLoad(r.status));
       return r.arrayBuffer();
     });
     wasmBinary.catch(() => { wasmBinary = null; });
@@ -48,11 +56,11 @@ export function parseNamFile(fileName: string, text: string): NamModelFile {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error("That file isn't a NAM model (not valid JSON).");
+    throw new NamError(m => m.nam.notJson);
   }
   const m = data as { architecture?: unknown; config?: unknown; weights?: unknown; metadata?: { name?: unknown } };
   if (!m || typeof m !== "object" || typeof m.architecture !== "string" || !m.config || !Array.isArray(m.weights)) {
-    throw new Error("That file isn't a NAM model (missing architecture, config or weights).");
+    throw new NamError(m => m.nam.missingFields);
   }
   const metaName = typeof m.metadata?.name === "string" ? m.metadata.name.trim() : "";
   return { name: metaName || fileName.replace(/\.nam$/i, ""), json: text };

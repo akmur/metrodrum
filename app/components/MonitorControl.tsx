@@ -1,8 +1,10 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { useInput } from "@/providers/InputProvider";
 import { MONITOR_TONES, type MonitorTone } from "@/providers/tone-chain";
 
 export default function MonitorControl() {
+  const { t } = useI18n();
   const {
     monitor,
     setMonitor,
@@ -58,7 +60,7 @@ export default function MonitorControl() {
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Input monitoring"
+        aria-label={t.monitor.title}
         className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
           monitor
             ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400"
@@ -66,7 +68,7 @@ export default function MonitorControl() {
         }`}
       >
         <span aria-hidden>🎸</span>
-        <span className="hidden sm:inline">Monitor</span>
+        <span className="hidden sm:inline">{t.monitor.button}</span>
         {monitor && (
           <span className="h-1.5 w-1.5 rounded-full bg-green-500" aria-hidden />
         )}
@@ -75,7 +77,7 @@ export default function MonitorControl() {
       {open && (
         <div
           role="dialog"
-          aria-label="Input monitoring"
+          aria-label={t.monitor.title}
           className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-gray-200 bg-white p-4 shadow-xl dark:border-gray-700 dark:bg-gray-900"
         >
           <label className="flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300 select-none cursor-pointer">
@@ -85,18 +87,18 @@ export default function MonitorControl() {
               onChange={e => setMonitor(e.target.checked)}
               className="w-4 h-4 accent-indigo-500"
             />
-            Monitor input through speakers
+            {t.monitor.through}
           </label>
 
           <label className="mt-3 flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300">
-            <span className="text-gray-500 dark:text-gray-400">Input</span>
+            <span className="text-gray-500 dark:text-gray-400">{t.monitor.input}</span>
             <select
               value={deviceId}
               onChange={e => setDeviceId(e.target.value)}
-              aria-label="Audio input device"
+              aria-label={t.monitor.device}
               className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
             >
-              <option value="">System default</option>
+              <option value="">{t.monitor.systemDefault}</option>
               {devices.filter(d => d.deviceId).map(d => (
                 <option key={d.deviceId} value={d.deviceId}>
                   {d.label}
@@ -106,16 +108,16 @@ export default function MonitorControl() {
           </label>
 
           <label className="mt-3 flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-gray-300">
-            <span className="text-gray-500 dark:text-gray-400">Tone</span>
+            <span className="text-gray-500 dark:text-gray-400">{t.monitor.tone}</span>
             <select
               value={tone}
               onChange={e => setTone(e.target.value as MonitorTone)}
-              aria-label="Monitor tone"
+              aria-label={t.monitor.toneAria}
               className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200"
             >
-              {MONITOR_TONES.map(t => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
+              {MONITOR_TONES.map(value => (
+                <option key={value} value={value}>
+                  {t.monitor.tones[value]}
                 </option>
               ))}
             </select>
@@ -154,34 +156,34 @@ export default function MonitorControl() {
                       : namStatus === "error" ? "text-red-500 dark:text-red-400"
                       : "text-gray-500 dark:text-gray-400"
                     }>
-                      {namStatus === "ready" ? "Loaded"
-                        : namStatus === "loading" ? "Loading…"
-                        : namStatus === "error" ? "Couldn't load"
-                        : monitor ? "" : "Turn the monitor on to use it"}
+                      {namStatus === "ready" ? t.monitor.loaded
+                        : namStatus === "loading" ? t.common.loading
+                        : namStatus === "error" ? t.monitor.loadFailed
+                        : monitor ? "" : t.monitor.turnOn}
                     </span>
                     <span className="flex gap-3">
                       <button onClick={() => fileRef.current?.click()} className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">
-                        Replace
+                        {t.monitor.replace}
                       </button>
                       <button onClick={clearNam} className="font-semibold text-gray-500 hover:text-red-500 dark:text-gray-400">
-                        Remove
+                        {t.monitor.remove}
                       </button>
                     </span>
                   </>
                 ) : (
                   <>
-                    <span className="text-gray-500 dark:text-gray-400">Drop a NAM profile here (.nam) or</span>
+                    <span className="text-gray-500 dark:text-gray-400">{t.monitor.drop}</span>
                     <button
                       onClick={() => fileRef.current?.click()}
                       className="rounded-lg bg-indigo-500 px-3 py-1.5 text-xs font-bold text-[#1a1204] hover:bg-indigo-600"
                     >
-                      Choose a file
+                      {t.monitor.choose}
                     </button>
-                    <span className="text-gray-400 dark:text-gray-500">Without a profile the signal stays clean.</span>
+                    <span className="text-gray-400 dark:text-gray-500">{t.monitor.noProfile}</span>
                   </>
                 )}
                 <span className="text-gray-400 dark:text-gray-500">
-                  Download tones from{" "}
+                  {t.monitor.download}{" "}
                   <a
                     href="https://www.tone3000.com"
                     target="_blank"
@@ -196,7 +198,7 @@ export default function MonitorControl() {
               {namError && <p className="text-xs text-red-500 dark:text-red-400">{namError}</p>}
 
               <label className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
-                <span className="w-10 text-gray-500 dark:text-gray-400">Input</span>
+                <span className="w-14 text-gray-500 dark:text-gray-400">{t.monitor.namInput}</span>
                 <input
                   type="range"
                   min={-12}
@@ -204,13 +206,13 @@ export default function MonitorControl() {
                   step={1}
                   value={namLevels.inputDb}
                   onChange={e => setNamLevels({ ...namLevels, inputDb: Number(e.target.value) })}
-                  aria-label="NAM input level"
+                  aria-label={t.monitor.namInputAria}
                   className="min-w-0 flex-1 accent-indigo-500"
                 />
                 <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">{namLevels.inputDb > 0 ? "+" : ""}{namLevels.inputDb} dB</span>
               </label>
               <label className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
-                <span className="w-10 text-gray-500 dark:text-gray-400">Gate</span>
+                <span className="w-14 text-gray-500 dark:text-gray-400">{t.monitor.gate}</span>
                 <input
                   type="range"
                   min={-80}
@@ -218,15 +220,15 @@ export default function MonitorControl() {
                   step={1}
                   value={namLevels.gateDb}
                   onChange={e => setNamLevels({ ...namLevels, gateDb: Number(e.target.value) })}
-                  aria-label="Noise gate threshold"
+                  aria-label={t.monitor.gateAria}
                   className="min-w-0 flex-1 accent-indigo-500"
                 />
                 <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">
-                  {namLevels.gateDb <= -80 ? "Off" : `${namLevels.gateDb} dB`}
+                  {namLevels.gateDb <= -80 ? t.monitor.off : `${namLevels.gateDb} dB`}
                 </span>
               </label>
               <label className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
-                <span className="w-10 text-gray-500 dark:text-gray-400">Output</span>
+                <span className="w-14 text-gray-500 dark:text-gray-400">{t.monitor.namOutput}</span>
                 <input
                   type="range"
                   min={-18}
@@ -234,7 +236,7 @@ export default function MonitorControl() {
                   step={1}
                   value={namLevels.outputDb}
                   onChange={e => setNamLevels({ ...namLevels, outputDb: Number(e.target.value) })}
-                  aria-label="NAM output level"
+                  aria-label={t.monitor.namOutputAria}
                   className="min-w-0 flex-1 accent-indigo-500"
                 />
                 <span className="w-12 text-right tabular-nums text-gray-500 dark:text-gray-400">{namLevels.outputDb > 0 ? "+" : ""}{namLevels.outputDb} dB</span>
@@ -249,7 +251,7 @@ export default function MonitorControl() {
               max={100}
               value={volume}
               onChange={e => setVolume(Number(e.target.value))}
-              aria-label="Monitor volume"
+              aria-label={t.monitor.volume}
               className="min-w-0 flex-1 accent-indigo-500"
             />
             <span className="w-9 text-right text-xs text-gray-500 dark:text-gray-400">
@@ -259,20 +261,19 @@ export default function MonitorControl() {
 
           {latencyMs !== null && (
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Output latency: ~{latencyMs} ms
+              {t.monitor.latency(latencyMs)}
             </p>
           )}
 
           {monitor && (
             <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-              Use headphones or an instrument input — with the built-in mic and
-              speakers the signal will feed back.
+              {t.monitor.feedback}
             </p>
           )}
 
           {monitor && !stream && !error && (
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              Waiting for microphone permission…
+              {t.monitor.waiting}
             </p>
           )}
 

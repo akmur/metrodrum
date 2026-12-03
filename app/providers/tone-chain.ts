@@ -1,10 +1,6 @@
 export type MonitorTone = "dry" | "clean" | "crunch" | "nam";
 
-export const MONITOR_TONES: Array<{ value: MonitorTone; label: string }> = [
-  { value: "clean", label: "Clean" },
-  { value: "crunch", label: "Crunch" },
-  { value: "nam", label: "Custom (NAM)" },
-];
+export const MONITOR_TONES: Exclude<MonitorTone, "dry">[] = ["clean", "crunch", "nam"];
 
 interface TonePreset {
   /** Pre-gain into the waveshaper; 0 bypasses saturation entirely. */

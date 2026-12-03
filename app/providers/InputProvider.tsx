@@ -1,3 +1,5 @@
+import { useI18n } from "@/i18n/I18nProvider";
+import type { Messages } from "@/i18n/en";
 import {
   createContext,
   useCallback,
@@ -19,6 +21,7 @@ import {
   saveNamModel,
   type NamChain,
   type NamModelFile,
+  NamError,
 } from "@/audio/nam";
 
 const DEVICE_STORAGE_KEY = "metrodrum:input-device";
@@ -71,6 +74,11 @@ const DEFAULT_NAM_LEVELS: NamLevels = { inputDb: 0, outputDb: 0, gateDb: -60 };
 
 const InputCtx = createContext<InputContextValue | null>(null);
 
+type Localized = (m: Messages) => string;
+
+const describe = (e: unknown): Localized =>
+  e instanceof NamError ? e.localize : () => (e instanceof Error ? e.message : String(e));
+
 export function InputProvider({ children }: { children: ReactNode }) {
   const { inputs: devices, refresh } = useAudioInputs();
 
@@ -85,7 +93,11 @@ export function InputProvider({ children }: { children: ReactNode }) {
 
   const [namModel, setNamModel] = useState<NamModelFile | null>(null);
   const [namStatus, setNamStatus] = useState<NamStatus>("idle");
-  const [namError, setNamError] = useState<string | null>(null);
+  const { t } = useI18n();
+  // Kept as a function of the messages, so the text follows a language switch.
+  const [namFailure, setNamFailure] = useState<{ text: Localized } | null>(null);
+  const setNamError = useCallback((text: Localized | null) => setNamFailure(text ? { text } : null), []);
+  const namError = namFailure ? namFailure.text(t) : null;
   const [namLevels, setNamLevelsState] = useState<NamLevels>(DEFAULT_NAM_LEVELS);
   const namChainRef = useRef<NamChain | null>(null);
   const namModelRef = useRef<NamModelFile | null>(null);
@@ -147,7 +159,7 @@ export function InputProvider({ children }: { children: ReactNode }) {
       setToneState("nam");
       window.localStorage.setItem(TONE_STORAGE_KEY, "nam");
     } catch (e) {
-      setNamError(e instanceof Error ? e.message : String(e));
+      setNamError(describe(e));
     }
   }, []);
 
@@ -241,7 +253,7 @@ export function InputProvider({ children }: { children: ReactNode }) {
       // NAM models are trained at 48 kHz and are not resampled, so pin the rate.
       ctx = new AudioContext(useNam ? { latencyHint: 0, sampleRate: NAM_SAMPLE_RATE } : { latencyHint: 0 });
     } catch (e) {
-      setNamError(e instanceof Error ? e.message : String(e));
+      setNamError(describe(e));
       return;
     }
 
@@ -265,10 +277,10 @@ export function InputProvider({ children }: { children: ReactNode }) {
           if (cancelled) return;
           if (e.type === "modelLoaded") {
             setNamStatus(e.success ? "ready" : "error");
-            setNamError(e.success ? null : "The engine couldn't load this model. Try another .nam file.");
+            setNamError(e.success ? null : m => m.nam.modelRejected);
           } else if (e.type === "error") {
             setNamStatus("error");
-            setNamError(e.message);
+            setNamError(() => e.message);
           }
         });
         if (cancelled) {
@@ -291,11 +303,8 @@ export function InputProvider({ children }: { children: ReactNode }) {
     start().catch(e => {
       if (cancelled) return;
       setNamStatus("error");
-      setNamError(
-        useNam
-          ? `Couldn't start the NAM engine: ${e instanceof Error ? e.message : String(e)}`
-          : (e instanceof Error ? e.message : String(e)),
-      );
+      const reason = describe(e);
+      setNamError(useNam ? m => m.nam.engineStart(reason(m)) : reason);
     });
 
     return () => {

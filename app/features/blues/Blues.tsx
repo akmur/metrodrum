@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import * as Tone from "tone";
 import { useAudio } from "@/providers/AudioProvider";
@@ -56,9 +57,9 @@ function bassLine(key: BluesKey, slot: ChordSlot) {
   return {
     midis,
     labels: [
-      { role: "Root", note: NOTE_NAMES[midis[0] % 12] },
-      { role: "5th", note: NOTE_NAMES[midis[1] % 12] },
-      { role: "Octave", note: NOTE_NAMES[midis[2] % 12] },
+      { role: "root" as const, note: NOTE_NAMES[midis[0] % 12] },
+      { role: "fifth" as const, note: NOTE_NAMES[midis[1] % 12] },
+      { role: "octave" as const, note: NOTE_NAMES[midis[2] % 12] },
     ],
   };
 }
@@ -89,6 +90,7 @@ const pill = (active: boolean) =>
   }`;
 
 export default function Blues() {
+  const { t } = useI18n();
   const { isAudioStarted, startAudio } = useAudio();
   const { instrument } = useInstrument();
   const isBass = instrument === "bass";
@@ -307,9 +309,9 @@ export default function Blues() {
   return (
     <div className="flex flex-col gap-6 px-4 py-8 max-w-5xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Blues backing track</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t.blues.title}</h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Pick a progression and a key, then play along. Press Space to start and stop.
+          {t.blues.subtitle}
         </p>
       </div>
 
@@ -318,24 +320,24 @@ export default function Blues() {
         <div className="flex-1 flex flex-col gap-6 min-w-0">
           {/* Progression selector */}
           <fieldset>
-            <legend className={`${SECTION_LABEL} mb-2`}>Progression</legend>
+            <legend className={`${SECTION_LABEL} mb-2`}>{t.blues.progression}</legend>
             <div className="flex gap-2 flex-wrap">
               {PROGRESSIONS.map(p => (
                 <button key={p.id} onClick={() => setProgId(p.id)} aria-pressed={p.id === prog.id} className={pill(p.id === prog.id)}>
-                  {p.name}
+                  {t.blues.progressions[p.id].name}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{prog.blurb}</p>
+            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{t.blues.progressions[prog.id].blurb}</p>
           </fieldset>
 
           {/* Key selector */}
           <fieldset>
-            <legend className={`${SECTION_LABEL} mb-2`}>Key</legend>
+            <legend className={`${SECTION_LABEL} mb-2`}>{t.blues.key}</legend>
             <div className="flex gap-2 flex-wrap">
               {keys.map(k => (
                 <button key={k} onClick={() => setActiveKey(k)} aria-pressed={activeKey === k} className={pill(activeKey === k)}>
-                  {k}
+                  {t.note(k)}
                 </button>
               ))}
             </div>
@@ -343,23 +345,23 @@ export default function Blues() {
 
           {/* Backing layers */}
           <fieldset>
-            <legend className={`${SECTION_LABEL} mb-2`}>Backing</legend>
+            <legend className={`${SECTION_LABEL} mb-2`}>{t.blues.backing}</legend>
             <div className="flex gap-4 flex-wrap text-sm text-gray-600 dark:text-gray-300">
               <label className="flex items-center gap-2 opacity-60">
-                <input type="checkbox" checked disabled className="w-4 h-4 accent-indigo-500" /> Drums
+                <input type="checkbox" checked disabled className="w-4 h-4 accent-indigo-500" /> {t.blues.drums}
               </label>
               <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={layers.bass} onChange={e => setLayer("bass", e.target.checked)} className="w-4 h-4 accent-indigo-500" /> Bass
+                <input type="checkbox" checked={layers.bass} onChange={e => setLayer("bass", e.target.checked)} className="w-4 h-4 accent-indigo-500" /> {t.blues.bass}
               </label>
               <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={layers.chords} onChange={e => setLayer("chords", e.target.checked)} className="w-4 h-4 accent-indigo-500" /> Chords
+                <input type="checkbox" checked={layers.chords} onChange={e => setLayer("chords", e.target.checked)} className="w-4 h-4 accent-indigo-500" /> {t.blues.chords}
               </label>
             </div>
           </fieldset>
 
           {/* Bar grid */}
           <div>
-            <p className={`${SECTION_LABEL} mb-2`}>Chart</p>
+            <p className={`${SECTION_LABEL} mb-2`}>{t.blues.chart}</p>
             <div className="grid grid-cols-4 gap-2">
               {prog.bars.map((slot, i) => {
                 const isActive = currentBar === i;
@@ -372,7 +374,7 @@ export default function Blues() {
                     } ${isActive ? "ring-2 ring-offset-1 ring-gray-900 dark:ring-white scale-105 shadow-lg" : ""}`}
                   >
                     <span className="text-[10px] font-semibold opacity-60 mb-0.5">{i + 1}</span>
-                    <span className="text-base font-bold leading-tight">{chordName(activeKey, slot)}</span>
+                    <span className="text-base font-bold leading-tight">{t.note(chordName(activeKey, slot))}</span>
                     <span className="text-[11px] opacity-70 mt-0.5">{slot.label}</span>
                   </button>
                 );
@@ -384,7 +386,7 @@ export default function Blues() {
 
           {/* Chord diagrams / bass notes */}
           <div>
-            <p className={`${SECTION_LABEL} mb-3`}>{isBass ? "Bass notes" : "Chords"}</p>
+            <p className={`${SECTION_LABEL} mb-3`}>{isBass ? t.blues.bassNotes : t.blues.chords}</p>
             <div className="flex flex-wrap gap-6">
               {uniqueSlots.map(slot => {
                 const name = chordName(activeKey, slot);
@@ -407,12 +409,12 @@ export default function Blues() {
                         onClick={() => playChord(slot)}
                         className="flex flex-col items-center gap-2 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 px-5 py-4 transition-all active:scale-95"
                       >
-                        <span className="text-lg font-bold text-gray-900 dark:text-white">{name}</span>
+                        <span className="text-lg font-bold text-gray-900 dark:text-white">{t.note(name)}</span>
                         <div className="flex gap-3">
                           {bass.labels.map(l => (
                             <div key={l.role} className="flex flex-col items-center">
-                              <span className="text-xl font-black text-gray-900 dark:text-white">{l.note}</span>
-                              <span className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500">{l.role}</span>
+                              <span className="text-xl font-black text-gray-900 dark:text-white">{t.note(l.note)}</span>
+                              <span className="text-[10px] uppercase tracking-wider text-gray-400 dark:text-gray-500">{t.blues[l.role]}</span>
                             </div>
                           ))}
                         </div>
@@ -431,11 +433,11 @@ export default function Blues() {
           {/* Scale to improvise with */}
           <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <p className={SECTION_LABEL}>Scale to play over it — {activeKey}</p>
+              <p className={SECTION_LABEL}>{t.blues.scaleTitle(t.note(activeKey))}</p>
               <div className="flex gap-2 flex-wrap">
                 {SCALES.map(s => (
                   <button key={s.id} onClick={() => setScaleId(s.id)} aria-pressed={s.id === scale.id} className={pill(s.id === scale.id)}>
-                    {s.label}
+                    {t.blues.scales[s.id]}
                   </button>
                 ))}
               </div>
@@ -450,9 +452,9 @@ export default function Blues() {
               />
             </div>
             <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              <span className="text-indigo-500 font-semibold">Indigo</span> = {activeKey} (the key note)
-              {scale.blueNote !== undefined && <>, <span className="text-amber-500 font-semibold">amber</span> = blue note</>}.
-              While playing, a <span className="text-green-500 font-semibold">green ring</span> marks the root of the current chord — a good note to land on.
+              <span className="text-indigo-500 font-semibold">{t.blues.indigo}</span> = {t.note(activeKey)} {t.blues.keyNote}
+              {scale.blueNote !== undefined && <>, <span className="text-amber-500 font-semibold">{t.blues.amber}</span> = {t.blues.blueNote}</>}.
+              {t.blues.whilePlaying} <span className="text-green-500 font-semibold">{t.blues.greenRing}</span> {t.blues.marksRoot}
             </p>
           </div>
         </div>
@@ -461,7 +463,7 @@ export default function Blues() {
         <div className="w-full lg:w-52 shrink-0 lg:sticky lg:top-4 flex flex-col gap-4 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 p-5">
           {/* Tempo selector */}
           <div className="flex flex-col items-center gap-2">
-            <label className={SECTION_LABEL}>Tempo</label>
+            <label className={SECTION_LABEL}>{t.blues.tempo}</label>
             <div className="flex gap-2 flex-wrap justify-center">
               {LOOPS.map(l => (
                 <button
@@ -491,26 +493,26 @@ export default function Blues() {
                 : "bg-indigo-500 hover:bg-indigo-600 shadow-md shadow-indigo-500/30"
             }`}
           >
-            {isPlaying ? "⏹ Stop" : audioReady ? "▶ Play" : "Loading…"}
+            {isPlaying ? `⏹ ${t.common.stop}` : audioReady ? `▶ ${t.common.play}` : t.common.loading}
           </button>
 
           {/* Status / count-in */}
           <div className="flex flex-col items-center justify-center min-h-[52px] gap-1">
             {countIn !== null && (
               <>
-                <p className="text-xs text-gray-400 dark:text-gray-500">Count in…</p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">{t.blues.countIn}</p>
                 <span className="text-5xl font-black text-indigo-500 leading-none">{countIn}</span>
               </>
             )}
             {isPlaying && currentBar !== null && (
               <p className="text-sm text-center text-gray-500 dark:text-gray-400">
-                Bar <span className="font-bold text-gray-900 dark:text-white">{currentBar + 1}</span>
+                {t.blues.bar} <span className="font-bold text-gray-900 dark:text-white">{currentBar + 1}</span>
                 <span className="text-gray-400"> / 12</span>
               </p>
             )}
             {!isPlaying && (
               <p className="text-xs text-center text-gray-400 dark:text-gray-500 leading-relaxed">
-                4/4 · {prog.name}
+                4/4 · {t.blues.progressions[prog.id].name}
               </p>
             )}
           </div>

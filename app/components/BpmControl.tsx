@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useState, useRef, useEffect } from "react";
 
 interface BpmControlProps {
@@ -15,6 +16,7 @@ export default function BpmControl({
   onBpmChange,
   onTapTempo,
 }: BpmControlProps) {
+  const { t } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState(String(bpm));
   const inputRef = useRef<HTMLInputElement>(null);
@@ -57,14 +59,14 @@ export default function BpmControl({
   return (
     <div className="flex flex-col items-center gap-3 w-full">
       <label className="text-xs font-semibold text-gray-400 uppercase tracking-[0.12em]">
-        Tempo (BPM)
+        {t.bpm.tempo}
       </label>
 
       {/* BPM display with −/+ buttons */}
       <div className="flex items-center gap-4">
         <button
           onClick={() => onBpmChange(Math.max(min, bpm - 1))}
-          aria-label="Decrease BPM"
+          aria-label={t.bpm.decrease}
           className="h-12 w-12 rounded-full bg-gray-200 dark:bg-transparent dark:border dark:border-[#333847] text-gray-700 dark:text-gray-200 text-xl font-bold hover:bg-gray-300 dark:hover:bg-gray-800 active:scale-95 transition-all"
         >
           −
@@ -82,7 +84,7 @@ export default function BpmControl({
               onBlur={handleInputBlur}
               onKeyDown={handleInputKeyDown}
               className="font-display text-7xl sm:text-8xl leading-none tracking-tighter font-bold tabular-nums text-gray-900 dark:text-white bg-transparent border-b-2 border-blue-500 text-center w-full focus:outline-none"
-              aria-label="BPM value"
+              aria-label={t.bpm.value}
             />
           ) : (
             <output
@@ -105,7 +107,7 @@ export default function BpmControl({
 
         <button
           onClick={() => onBpmChange(Math.min(max, bpm + 1))}
-          aria-label="Increase BPM"
+          aria-label={t.bpm.increase}
           className="h-12 w-12 rounded-full bg-gray-200 dark:bg-transparent dark:border dark:border-[#333847] text-gray-700 dark:text-gray-200 text-xl font-bold hover:bg-gray-300 dark:hover:bg-gray-800 active:scale-95 transition-all"
         >
           +
@@ -119,16 +121,16 @@ export default function BpmControl({
         value={bpm}
         onChange={(e) => onBpmChange(Number(e.target.value))}
         className="w-full accent-blue-500"
-        aria-label="BPM slider"
+        aria-label={t.bpm.slider}
       />
 
       {onTapTempo && (
         <button
           onClick={onTapTempo}
           className="rounded-lg bg-blue-500 px-6 py-2 font-semibold text-[#1a1204] transition-colors hover:bg-blue-600 active:scale-95"
-          aria-label="Tap tempo"
+          aria-label={t.bpm.tapAria}
         >
-          Tap Tempo
+          {t.bpm.tap}
         </button>
       )}
     </div>

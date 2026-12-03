@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { LAST_PAGE_KEY } from "@/lib/storage-keys";
@@ -110,8 +111,8 @@ function Chip({ children }: { children: ReactNode }) {
 }
 
 export default function Home() {
+  const { t } = useI18n();
   const { instrument } = useInstrument();
-  const isBass = instrument === "bass";
 
   const stats = loadStats();
   const cells = stats.cells[instrument];
@@ -131,34 +132,34 @@ export default function Home() {
 
   const cards: PracticeCard[] = [
     {
-      to: "/fretboard", title: "Fretboard", kicker: "Train",
-      description: "Name the note on a string. It listens to you play.",
+      to: "/fretboard", title: t.home.fretboardTitle, kicker: t.home.train,
+      description: t.home.fretboardDesc,
       art: <FretboardArt />, heroArt: <FretboardArt big />,
-      chips: [cap(instrument), ...(prompts > 0 ? [`${prompts} prompts`, `avg ${(ms / Math.max(timed, 1) / 1000).toFixed(1)}s`] : [])],
+      chips: [t.instrument[instrument], ...(prompts > 0 ? [t.home.prompts(prompts), t.home.avg(`${(ms / Math.max(timed, 1) / 1000).toFixed(1)}s`)] : [])],
     },
     {
-      to: "/rhythm?mode=beats", title: "Beats", kicker: "Play along",
-      description: "Drum loops at any tempo.",
+      to: "/rhythm?mode=beats", title: t.home.beatsTitle, kicker: t.home.playAlong,
+      description: t.home.beatsDesc,
       art: <BeatsArt />,
       chips: [...(beatSlug ? [cap(beatSlug)] : []), ...(beatBpm ? [`${beatBpm} BPM`] : [])],
     },
     {
-      to: "/blues", title: "Blues backing track", kicker: "Play along",
-      description: `Drums, bass and chords in any key${isBass ? ", with root, 5th and octave" : ""}.`,
+      to: "/blues", title: t.home.bluesTitle, kicker: t.home.playAlong,
+      description: t.home.bluesDesc(instrument),
       art: <BluesArt />,
-      chips: [`Key of ${bluesKey}`, bluesProg.name, `${bluesBpm} BPM`],
+      chips: [t.home.keyOf(t.note(bluesKey)), t.blues.progressions[bluesProg.id].name, `${bluesBpm} BPM`],
     },
     {
-      to: "/rhythm?mode=click", title: "Click", kicker: "Keep time",
-      description: "Metronome with tap tempo and accents.",
+      to: "/rhythm?mode=click", title: t.home.clickTitle, kicker: t.home.keepTime,
+      description: t.home.clickDesc,
       art: <ClickArt />,
       chips: [`${clickBpm} BPM`],
     },
     {
-      to: "/tuner", title: "Tuner", kicker: "Tools",
-      description: `Standard-tuning tuner for ${instrument}, with a cents meter.`,
+      to: "/tuner", title: t.home.tunerTitle, kicker: t.home.tools,
+      description: t.home.tunerDesc(instrument),
       art: <TunerArt />,
-      chips: ["Standard tuning", `A4 = ${a4} Hz`],
+      chips: [t.home.standardTuning, `${t.note("A")}4 = ${a4} Hz`],
     },
   ];
 
@@ -174,9 +175,9 @@ export default function Home() {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-7 py-10">
       <div>
-        <h1 className="text-4xl font-bold text-gray-900 dark:text-white">Practice</h1>
+        <h1 className="text-4xl font-bold text-gray-900 dark:text-white">{t.home.title}</h1>
         <p className="mt-1.5 text-[15px] text-gray-500 dark:text-gray-400">
-          Pick up where you left off. Your settings are remembered on this device.
+          {t.home.subtitle}
         </p>
       </div>
 
@@ -185,12 +186,12 @@ export default function Home() {
         <section className="relative flex min-w-0 flex-[1.5_1_520px] flex-col gap-4 overflow-hidden rounded-[20px] border border-gray-200 bg-white p-8 dark:border-[#23262f] dark:bg-gray-900">
           {hero.heroArt}
           <div className="relative flex flex-col gap-4">
-            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-500">Continue</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-500">{t.home.continue}</span>
             <h2 className="text-5xl font-bold leading-[1.05] text-gray-900 dark:text-white">{hero.title}</h2>
             <p className="max-w-sm text-[15px] leading-relaxed text-gray-500 dark:text-[#9aa0ae]">{hero.description}</p>
             <div className="mt-1.5 flex flex-wrap gap-3">
               <Link to={hero.to} className="rounded-xl bg-indigo-500 px-6 py-3.5 text-[15px] font-bold text-[#1a1204] transition-colors hover:bg-indigo-600 active:scale-95">
-                Resume
+                {t.home.resume}
               </Link>
             </div>
             {hero.chips.length > 0 && (
@@ -204,21 +205,21 @@ export default function Home() {
         {/* Weak spots */}
         <Link
           to="/fretboard"
-          aria-label="Your weak spots on the fretboard"
+          aria-label={t.home.weakSpotsAria}
           className="flex min-w-0 flex-[1_1_380px] flex-col gap-4 rounded-[20px] border border-gray-200 bg-white p-7 dark:border-[#23262f] dark:bg-gray-900"
         >
           <div>
-            <h3 className="font-display text-xl font-semibold text-gray-900 dark:text-white">Your weak spots</h3>
+            <h3 className="font-display text-xl font-semibold text-gray-900 dark:text-white">{t.home.weakSpots}</h3>
             <p className="mt-1 text-[13px] text-gray-500 dark:text-gray-400">
               {prompts > 0
-                ? `String by note. ${Math.round((firstTry / prompts) * 100)}% right first try so far.`
-                : "Play a few prompts on the Fretboard and your weak notes show up here."}
+                ? t.home.weakSpotsSummary(Math.round((firstTry / prompts) * 100))
+                : t.home.weakSpotsEmpty}
             </p>
           </div>
           <div className="flex gap-2">
             <div className="flex flex-col justify-between py-0.5 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
               {[...strings].reverse().map(s => (
-                <span key={s} className="flex h-[22px] items-center">{s}</span>
+                <span key={s} className="flex h-[22px] items-center">{t.note(s)}</span>
               ))}
             </div>
             <div className="grid flex-1 grid-cols-12 gap-1">
@@ -226,7 +227,7 @@ export default function Home() {
                 NOTES.map(n => (
                   <i
                     key={`${s}${n}`}
-                    title={`${s} string, ${n}`}
+                    title={t.common.stringNote(t.note(s), t.note(n))}
                     className="block h-[22px] rounded-[5px]"
                     style={{ background: heat(firstTryRate(cells[cellKey(s, n)])) }}
                   />
@@ -235,7 +236,7 @@ export default function Home() {
             </div>
           </div>
           <div className="flex flex-wrap gap-4 text-xs text-gray-500 dark:text-gray-400">
-            {[["#2FBFA9", "Solid"], ["#E3A22F", "Shaky"], ["#F0685B", "Weak"], ["#262A36", "Not asked yet"]].map(([c, l]) => (
+            {[["#2FBFA9", t.home.solid], ["#E3A22F", t.home.shaky], ["#F0685B", t.home.weak], ["#262A36", t.home.notAsked]].map(([c, l]) => (
               <span key={l} className="flex items-center gap-1.5">
                 <i className="h-2.5 w-2.5 rounded-[3px]" style={{ background: c }} />{l}
               </span>

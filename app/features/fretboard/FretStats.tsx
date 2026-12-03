@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useState } from "react";
 import type { Instrument } from "@/providers/InstrumentProvider";
 import {
@@ -43,10 +44,11 @@ function Tile({ label, value }: { label: string; value: string | number }) {
 }
 
 function RankRow({ label, cell }: { label: string; cell: CellStats }) {
+  const { t } = useI18n();
   const r = firstTryRate(cell);
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="w-8 font-display font-bold text-gray-900 dark:text-white">{label}</span>
+      <span className="w-9 font-display font-bold text-gray-900 dark:text-white">{t.note(label)}</span>
       <div className="h-2 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800">
         <div className="h-full rounded-full" style={{ width: `${(r ?? 0) * 100}%`, background: rateColor(r ?? 0) }} />
       </div>
@@ -65,6 +67,7 @@ export default function FretStats({
   instrument: Instrument;
   onReset: () => void;
 }) {
+  const { t } = useI18n();
   const [confirm, setConfirm] = useState(false);
   const strings = STRINGS_BY_INSTRUMENT[instrument];
   const cells = stats.cells[instrument];
@@ -95,9 +98,9 @@ export default function FretStats({
     <div className="flex flex-col gap-6 rounded-3xl bg-gray-50 p-6 shadow-md dark:border dark:border-[#23262f] dark:bg-gray-900 sm:p-8">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-white">Your stats</h3>
+          <h3 className="text-2xl font-bold text-gray-900 dark:text-white">{t.stats.title}</h3>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Saved on this device, separately for guitar and bass. “Right” means the first note you played was correct.
+            {t.stats.subtitle}
           </p>
         </div>
         {total.shown > 0 && (
@@ -106,40 +109,40 @@ export default function FretStats({
             onBlur={() => setConfirm(false)}
             className="text-xs font-semibold text-gray-500 hover:text-red-500 dark:text-gray-400"
           >
-            {confirm ? "Click again to confirm" : "Reset stats"}
+            {confirm ? t.stats.confirm : t.stats.reset}
           </button>
         )}
       </div>
 
       {total.shown === 0 ? (
         <p className="rounded-2xl border border-dashed border-gray-300 px-4 py-8 text-center text-sm text-gray-500 dark:border-[#2a2e3a] dark:text-gray-400">
-          Nothing yet. Activate the monitor and play a few prompts: your accuracy and response times will show up here.
+          {t.stats.empty}
         </p>
       ) : (
         <>
           <div className="flex gap-3">
-            <Tile label="Prompts" value={total.shown} />
-            <Tile label="Right first try" value={pct(firstTryRate(total))} />
-            <Tile label="Avg response" value={fmtSec(avgMs(total))} />
+            <Tile label={t.stats.prompts} value={total.shown} />
+            <Tile label={t.stats.firstTry} value={pct(firstTryRate(total))} />
+            <Tile label={t.stats.avgResponse} value={fmtSec(avgMs(total))} />
           </div>
 
           {/* Heatmap */}
           <div className="flex flex-col gap-3">
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">Heatmap · string × note</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">{t.stats.heatmap}</span>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[34rem] border-separate border-spacing-1 text-xs">
                 <thead>
                   <tr>
                     <th className="w-6" />
                     {NOTES.map(n => (
-                      <th key={n} className="font-semibold text-gray-500 dark:text-gray-400">{n}</th>
+                      <th key={n} className="font-semibold text-gray-500 dark:text-gray-400">{t.note(n)}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {[...strings].reverse().map(s => (
                     <tr key={s}>
-                      <th className="pr-1 text-right font-semibold text-gray-500 dark:text-gray-400">{s}</th>
+                      <th className="pr-1 text-right font-semibold text-gray-500 dark:text-gray-400">{t.note(s)}</th>
                       {NOTES.map(n => {
                         const c = cells[cellKey(s, n)];
                         const r = firstTryRate(c);
@@ -148,8 +151,8 @@ export default function FretStats({
                             key={n}
                             title={
                               c && c.shown > 0
-                                ? `${s} string, ${n}: ${c.firstTry}/${c.shown} right first try, avg ${fmtSec(avgMs(c))}`
-                                : `${s} string, ${n}: not asked yet`
+                                ? `${t.common.stringNote(t.note(s), t.note(n))}: ${t.stats.cell(c.firstTry, c.shown, fmtSec(avgMs(c)))}`
+                                : `${t.common.stringNote(t.note(s), t.note(n))}: ${t.stats.cellEmpty}`
                             }
                             className={`h-9 rounded-md text-center text-[10px] font-semibold tabular-nums text-[#1a1204] ${
                               r === null ? "bg-gray-200 dark:bg-gray-800" : ""
@@ -166,11 +169,11 @@ export default function FretStats({
               </table>
             </div>
             <div className="flex items-center justify-between gap-4 text-[11px] text-gray-400">
-              <span>Cell colour = how often you get it right first. Number = average response time.</span>
+              <span>{t.stats.legend}</span>
               <span className="flex shrink-0 items-center gap-1.5">
-                missed
+                {t.stats.missed}
                 <i className="block h-2 w-24 rounded-full" style={{ background: `linear-gradient(90deg, ${rateColor(0)}, ${rateColor(0.5)}, ${rateColor(1)})` }} />
-                right
+                {t.stats.right}
               </span>
             </div>
           </div>
@@ -178,23 +181,23 @@ export default function FretStats({
           {/* Rankings */}
           <div className="grid gap-6 sm:grid-cols-2">
             <div className="flex flex-col gap-3">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">Notes you know best</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">{t.stats.best}</span>
               {best.length ? best.map(x => <RankRow key={x.label} {...x} />) : (
-                <span className="text-sm text-gray-400">Needs {MIN_TRIES}+ tries per note.</span>
+                <span className="text-sm text-gray-400">{t.stats.needsNote(MIN_TRIES)}</span>
               )}
             </div>
             <div className="flex flex-col gap-3">
-              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">Notes to work on</span>
+              <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">{t.stats.worst}</span>
               {worst.length ? worst.map(x => <RankRow key={x.label} {...x} />) : (
-                <span className="text-sm text-gray-400">Shows up once you have more data.</span>
+                <span className="text-sm text-gray-400">{t.stats.moreData}</span>
               )}
             </div>
           </div>
 
           <div className="flex flex-col gap-3">
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">By string</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">{t.stats.byString}</span>
             {stringRank.length ? stringRank.map(x => <RankRow key={x.label} label={x.label} cell={x.cell} />) : (
-              <span className="text-sm text-gray-400">Needs {MIN_TRIES}+ tries per string.</span>
+              <span className="text-sm text-gray-400">{t.stats.needsString(MIN_TRIES)}</span>
             )}
           </div>
         </>

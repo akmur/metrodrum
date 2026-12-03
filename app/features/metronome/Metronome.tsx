@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useMetronome, type Beats, type NoteValue, type SoundPreset } from "@/hooks/useMetronome";
 import BpmControl from "@/components/BpmControl";
 import { useSpaceToggle } from "@/hooks/useSpaceToggle";
@@ -5,11 +6,7 @@ import { useWakeLock } from "@/hooks/useWakeLock";
 
 const BEAT_OPTIONS: Beats[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 12];
 const NOTE_VALUE_OPTIONS: NoteValue[] = [2, 4, 8];
-const SOUND_PRESETS: { value: SoundPreset; label: string }[] = [
-  { value: "click", label: "Click" },
-  { value: "beep", label: "Beep" },
-  { value: "sticks", label: "Sticks" },
-];
+const SOUND_PRESETS: Exclude<SoundPreset, "tick">[] = ["click", "beep", "sticks"];
 
 export default function Metronome() {
   const {
@@ -28,6 +25,7 @@ export default function Metronome() {
     toggle,
     tapTempo,
   } = useMetronome();
+  const { t } = useI18n();
 
   useSpaceToggle(toggle);
   useWakeLock(isPlaying);
@@ -37,7 +35,7 @@ export default function Metronome() {
       <div className="w-full max-w-5xl bg-white dark:bg-gray-800 rounded-3xl shadow-xl p-8 flex flex-col items-center gap-7">
 
         {/* Beat indicators */}
-        <div className="flex gap-3 h-12 items-center" role="group" aria-label="Beat indicator">
+        <div className="flex gap-3 h-12 items-center" role="group" aria-label={t.metronome.indicator}>
           {Array.from({ length: beats }, (_, i) => {
             const isActive = currentBeat === i;
             const isAccentBeat = i === 0 && accentEnabled;
@@ -45,7 +43,7 @@ export default function Metronome() {
               <div
                 key={i}
                 role="status"
-                aria-label={`Beat ${i + 1}${isActive ? " active" : ""}`}
+                aria-label={t.metronome.beat(i + 1, isActive)}
                 className={`rounded-full transition-all duration-75 ${
                   isActive
                     ? isAccentBeat
@@ -80,22 +78,22 @@ export default function Metronome() {
             {/* Sound */}
             <fieldset className="flex flex-col items-center gap-2">
               <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                Sound
+                {t.metronome.sound}
               </legend>
-              <div className="flex gap-2 flex-wrap justify-center" role="radiogroup" aria-label="Sound preset">
+              <div className="flex gap-2 flex-wrap justify-center" role="radiogroup" aria-label={t.metronome.soundPreset}>
                 {SOUND_PRESETS.map((preset) => (
                   <button
-                    key={preset.value}
+                    key={preset}
                     role="radio"
-                    aria-checked={soundPreset === preset.value}
-                    onClick={() => setSoundPreset(preset.value)}
+                    aria-checked={soundPreset === preset}
+                    onClick={() => setSoundPreset(preset)}
                     className={`rounded-xl px-4 py-2 text-sm font-semibold transition-all active:scale-95 ${
-                      soundPreset === preset.value
+                      soundPreset === preset
                         ? "bg-purple-500 text-white shadow-md shadow-purple-500/30"
                         : "bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600"
                     }`}
                   >
-                    {preset.label}
+                    {t.metronome.sounds[preset]}
                   </button>
                 ))}
               </div>
@@ -106,7 +104,7 @@ export default function Metronome() {
                   onChange={(e) => setAccentEnabled(e.target.checked)}
                   className="h-3.5 w-3.5 accent-purple-500 cursor-pointer"
                 />
-                Accent on beat 1
+                {t.metronome.accent}
               </label>
             </fieldset>
 
@@ -115,13 +113,13 @@ export default function Metronome() {
             {/* Time Signature */}
             <fieldset className="flex flex-col items-center gap-2">
               <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                Time Signature
+                {t.metronome.timeSignature}
               </legend>
               <div className="flex items-center gap-2">
                 <select
                   value={beats}
                   onChange={(e) => setBeats(Number(e.target.value) as Beats)}
-                  aria-label="Beats per measure"
+                  aria-label={t.metronome.beatsPerMeasure}
                   className="rounded-xl border border-blue-300 dark:border-blue-500 bg-white dark:bg-gray-800 px-3 py-2 text-lg font-semibold text-gray-900 dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
                 >
                   {BEAT_OPTIONS.map((b) => <option key={b} value={b}>{b}</option>)}
@@ -130,7 +128,7 @@ export default function Metronome() {
                 <select
                   value={noteValue}
                   onChange={(e) => setNoteValue(Number(e.target.value) as NoteValue)}
-                  aria-label="Note value"
+                  aria-label={t.metronome.noteValue}
                   className="rounded-xl border border-blue-300 dark:border-blue-500 bg-white dark:bg-gray-800 px-3 py-2 text-lg font-semibold text-gray-900 dark:text-white cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400"
                 >
                   {NOTE_VALUE_OPTIONS.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -145,14 +143,14 @@ export default function Metronome() {
         {/* Start/Stop */}
         <button
           onClick={toggle}
-          aria-label={isPlaying ? "Stop metronome" : "Start metronome"}
+          aria-label={isPlaying ? t.metronome.stopAria : t.metronome.startAria}
           className={`w-full rounded-2xl py-4 text-xl font-bold text-white shadow-lg transition-all active:scale-95 ${
             isPlaying
               ? "bg-red-500 hover:bg-red-600 shadow-red-500/30"
               : "bg-green-500 hover:bg-green-600 shadow-green-500/30"
           }`}
         >
-          {isPlaying ? "Stop" : "Start"}
+          {isPlaying ? t.common.stop : t.common.start}
         </button>
 
       </div>

@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useInput } from "@/providers/InputProvider";
 import { useInstrument } from "@/providers/InstrumentProvider";
@@ -24,6 +25,7 @@ function pickRandom<T>(arr: readonly T[]): T {
 const WRONG_HOLD_MS = 350;
 
 export default function FindTheFret() {
+  const { t } = useI18n();
   const { instrument } = useInstrument();
   const STRINGS: readonly string[] = STRINGS_BY_INSTRUMENT[instrument];
 
@@ -135,9 +137,9 @@ export default function FindTheFret() {
         }, 400);
       };
       const stop = speak(
-        `${noteToSpeech(current.note)}. On the ${stringToSpeech(current.string, instrument)}.`,
+        t.speech.prompt(noteToSpeech(current.note, t.speech), stringToSpeech(current.string, instrument, t.speech)),
+        t.speech.lang,
         open,
-        null,
       );
       const fallback = setTimeout(open, 6000);
       return () => {
@@ -147,8 +149,8 @@ export default function FindTheFret() {
       };
     }
 
-    const t = setTimeout(() => setReady(true), 500);
-    return () => clearTimeout(t);
+    const timeout = setTimeout(() => setReady(true), 500);
+    return () => clearTimeout(timeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current]);
 
@@ -163,8 +165,8 @@ export default function FindTheFret() {
     if (!isMatch || !ready) return;
     record(missedRef.current ? "assisted" : "first", performance.now() - promptAtRef.current);
     setCount(c => c + 1);
-    const t = setTimeout(() => nextPrompt(), 150);
-    return () => clearTimeout(t);
+    const timeout = setTimeout(() => nextPrompt(), 150);
+    return () => clearTimeout(timeout);
   }, [isMatch, ready, nextPrompt, record]);
 
   // A wrong note heard after the grace period means it wasn't right first time.
@@ -174,8 +176,8 @@ export default function FindTheFret() {
     if (!ready || !detectedNote || isMatch) return;
     const pc = detectedNote.midi % 12;
     if (pc === prevPcRef.current) return;
-    const t = setTimeout(() => { missedRef.current = true; }, WRONG_HOLD_MS);
-    return () => clearTimeout(t);
+    const timeout = setTimeout(() => { missedRef.current = true; }, WRONG_HOLD_MS);
+    return () => clearTimeout(timeout);
   }, [ready, detectedNote, isMatch]);
 
   const toggleString = (s: StringName) => {
@@ -207,23 +209,23 @@ export default function FindTheFret() {
       {/* Header: title + counter */}
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Find the fret</h2>
+          <h2 className="text-3xl font-bold text-gray-900 dark:text-white">{t.fret.title}</h2>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Play the note on the string shown. Right note, next prompt.
+            {t.fret.subtitle}
           </p>
         </div>
         {started && (
           <div className="flex flex-col items-center rounded-xl bg-white dark:bg-gray-950/60 border border-gray-200 dark:border-[#23262f] px-4 py-2 min-w-[5rem]">
             <span className="font-display text-2xl font-bold leading-tight text-indigo-500">{count}</span>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-400">Found</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-400">{t.fret.found}</span>
           </div>
         )}
       </div>
 
       {/* Strings + listening */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex items-center gap-2" role="group" aria-label="Strings to practise">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">Strings</span>
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t.fret.stringsAria}>
+          <span className="mr-1 text-xs font-semibold uppercase tracking-[0.12em] text-gray-400">{t.fret.strings}</span>
           {STRINGS.map(s => (
             <button
               key={s}
@@ -235,7 +237,7 @@ export default function FindTheFret() {
                   : "bg-gray-200 dark:bg-gray-800 text-gray-500 dark:text-gray-400 hover:bg-gray-300 dark:hover:bg-gray-700"
               }`}
             >
-              {s}
+              {t.note(s)}
             </button>
           ))}
         </div>
@@ -250,13 +252,13 @@ export default function FindTheFret() {
             <span className={`relative h-6 w-11 rounded-full transition-colors ${voice ? "bg-indigo-500" : "bg-gray-300 dark:bg-gray-700"}`}>
               <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${voice ? "left-[22px]" : "left-0.5"}`} />
             </span>
-            Say the note out loud
+            {t.fret.sayAloud}
           </button>
         )}
 
         <span className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
           <span className={`h-2.5 w-2.5 rounded-full ${monitor ? "bg-green-400" : "bg-red-500"}`} aria-hidden />
-          {monitor ? "Listening via Monitor" : "Activate the monitor to detect notes"}
+          {monitor ? t.fret.listening : t.fret.activate}
         </span>
       </div>
 
@@ -271,31 +273,31 @@ export default function FindTheFret() {
       >
         {started && current ? (
           <>
-            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">Find</span>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gray-400">{t.fret.find}</span>
             <span
-              className={`font-display text-[9rem] leading-none font-bold tracking-tighter transition-colors ${
+              className={`font-display leading-none font-bold tracking-tighter transition-colors ${t.note(current.note).length > 2 ? "text-[5.5rem] sm:text-[9rem]" : "text-[9rem]"} ${
                 matched ? "text-green-400" : "text-amber-500"
               }`}
             >
-              {current.note}
+              {t.note(current.note)}
             </span>
             <span className="flex items-center gap-3 text-xl text-gray-600 dark:text-gray-300">
-              on the
+              {t.fret.beforeString}
               <b className="inline-flex h-10 min-w-10 items-center justify-center rounded-lg bg-indigo-500/15 px-3 font-display text-indigo-600 dark:text-indigo-400">
-                {current.string}
+                {t.note(current.string)}
               </b>
-              string
+              {t.fret.afterString}
             </span>
 
             {shouldListen && (
               <div className="mt-4 flex h-9 items-center">
                 {micError ? (
                   <span className="rounded-full bg-red-400/15 px-4 py-1.5 text-sm font-semibold text-red-500 dark:text-red-400">
-                    Input error: {micError}
+                    {t.common.inputError(micError)}
                   </span>
                 ) : !ready ? (
                   <span className="rounded-full border border-gray-200 px-4 py-1.5 text-sm text-gray-400 dark:border-[#2a2e3a]">
-                    Get ready…
+                    {t.fret.getReady}
                   </span>
                 ) : detectedNote ? (
                   <span
@@ -305,11 +307,11 @@ export default function FindTheFret() {
                         : "bg-red-400/15 text-red-600 dark:text-red-400"
                     }`}
                   >
-                    Heard {NOTES[detectedNote.midi % 12]} · {isMatch ? "correct" : "try again"}
+                    {t.fret.heard(t.note(NOTES[detectedNote.midi % 12]), isMatch)}
                   </span>
                 ) : (
                   <span className="rounded-full border border-gray-200 px-4 py-1.5 text-sm text-gray-400 dark:border-[#2a2e3a]">
-                    {stream ? "Listening for your note" : "Connecting…"}
+                    {stream ? t.fret.waitingNote : t.fret.connecting}
                   </span>
                 )}
               </div>
@@ -319,7 +321,7 @@ export default function FindTheFret() {
           <>
             <span className="font-display text-7xl font-bold leading-none text-gray-300 dark:text-gray-700" aria-hidden>?</span>
             <p className="mt-3 max-w-xs text-sm text-gray-500 dark:text-gray-400">
-              You'll get a note and a string at random. Find it on your {instrument} and play it.
+              {t.fret.intro(instrument)}
             </p>
           </>
         )}
@@ -330,13 +332,13 @@ export default function FindTheFret() {
         {started ? (
           <>
             <button onClick={nextPrompt} disabled={activeStrings.length === 0} className={btnPrimary}>
-              Next
+              {t.fret.next}
             </button>
-            <button onClick={reset} className={btnSecondary}>Reset</button>
+            <button onClick={reset} className={btnSecondary}>{t.fret.reset}</button>
           </>
         ) : (
           <button onClick={nextPrompt} disabled={activeStrings.length === 0} className={btnPrimary}>
-            Start
+            {t.common.start}
           </button>
         )}
       </div>

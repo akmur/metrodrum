@@ -1,31 +1,30 @@
-/** Spoken prompts via the browser's speech synthesis (English). */
+import type { Messages } from "@/i18n/en";
+
+/** Spoken prompts via the browser's speech synthesis, in the app language. */
 
 export const speechSupported = () =>
   typeof window !== "undefined" && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
 
-// Spelled so engines say the letter name ("ay", "bee"…) and not a word like "a".
-const LETTER: Record<string, string> = {
-  A: "Aa", B: "Bee", C: "See", D: "Dee", E: "Ee", F: "Eff", G: "Gee",
-};
+type Speech = Messages["speech"];
 
-export function noteToSpeech(note: string): string {
-  const name = LETTER[note[0]] ?? note[0];
-  return note.length > 1 ? `${name} sharp` : name;
+export function noteToSpeech(note: string, words: Speech): string {
+  const name = words.letters[note[0]] ?? note[0];
+  return note.length > 1 ? words.sharp(name) : name;
 }
 
-export function stringToSpeech(string: string, instrument: "guitar" | "bass"): string {
+export function stringToSpeech(string: string, instrument: "guitar" | "bass", words: Speech): string {
   const base = string.toUpperCase() === "E" && instrument === "guitar"
-    ? (string === "e" ? "high Ee" : "low Ee")
-    : noteToSpeech(string.toUpperCase());
-  return `${base} string`;
+    ? (string === "e" ? words.highE : words.lowE)
+    : noteToSpeech(string.toUpperCase(), words);
+  return words.string(base);
 }
 
 export function cancelSpeech() {
   if (speechSupported()) window.speechSynthesis.cancel();
 }
 
-/** Speaks `text`; `onDone` fires when it ends (or fails). Returns a cancel function. */
-export function speak(text: string, onDone: () => void, voiceURI?: string | null): () => void {
+/** Speaks `text` in `lang`; `onDone` fires when it ends (or fails). Returns a cancel function. */
+export function speak(text: string, lang: string, onDone: () => void): () => void {
   if (!speechSupported()) {
     onDone();
     return () => {};
@@ -33,13 +32,13 @@ export function speak(text: string, onDone: () => void, voiceURI?: string | null
   const synth = window.speechSynthesis;
   synth.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "en-US";
+  u.lang = lang;
   u.rate = 0.95;
   const voices = synth.getVoices();
+  const tag = (v: SpeechSynthesisVoice) => v.lang.replace("_", "-").toLowerCase();
   const voice =
-    (voiceURI ? voices.find(v => v.voiceURI === voiceURI) : undefined) ??
-    voices.find(v => v.lang.replace("_", "-").toLowerCase() === "en-us") ??
-    voices.find(v => v.lang.toLowerCase().startsWith("en"));
+    voices.find(v => tag(v) === lang.toLowerCase()) ??
+    voices.find(v => tag(v).startsWith(lang.slice(0, 2)));
   if (voice) u.voice = voice;
   let done = false;
   const finish = () => {
@@ -54,14 +53,4 @@ export function speak(text: string, onDone: () => void, voiceURI?: string | null
     done = true;
     synth.cancel();
   };
-}
-
-/** English voices installed in this browser, US ones first. */
-export function englishVoices(): SpeechSynthesisVoice[] {
-  if (!speechSupported()) return [];
-  const rank = (v: SpeechSynthesisVoice) => (v.lang.replace("_", "-").toLowerCase() === "en-us" ? 0 : 1);
-  return window.speechSynthesis
-    .getVoices()
-    .filter(v => v.lang.toLowerCase().startsWith("en"))
-    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }

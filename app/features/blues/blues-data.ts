@@ -25,10 +25,10 @@ const i7: ChordSlot = { label: "i7", semis: 0, quality: "m7", fn: "tonic" };
 const iv7: ChordSlot = { label: "iv7", semis: 5, quality: "m7", fn: "sub" };
 const bVI7: ChordSlot = { label: "bVI7", semis: 8, quality: "7", fn: "other" };
 
+export type ProgressionId = "twelve-bar" | "quick-change" | "minor-blues";
+
 export interface Progression {
-  id: string;
-  name: string;
-  blurb: string;
+  id: ProgressionId;
   bars: readonly ChordSlot[]; // always 12 bars (matches the 12-bar drum loops)
   /** Scale shown by default on the fretboard panel */
   defaultScale: ScaleId;
@@ -37,32 +37,26 @@ export interface Progression {
 export const PROGRESSIONS: readonly Progression[] = [
   {
     id: "twelve-bar",
-    name: "12-bar blues",
-    blurb: "The standard: I for four bars, IV, back to I, then V–IV–I–V.",
     bars: [I7, I7, I7, I7, IV7, IV7, I7, I7, V7, IV7, I7, V7],
     defaultScale: "minor-pent",
   },
   {
     id: "quick-change",
-    name: "Quick change",
-    blurb: "Like the 12-bar, but bar 2 jumps to the IV chord.",
     bars: [I7, IV7, I7, I7, IV7, IV7, I7, I7, V7, IV7, I7, V7],
     defaultScale: "minor-pent",
   },
   {
     id: "minor-blues",
-    name: "Minor blues",
-    blurb: "Minor i and iv, with bVI7 → V7 in bars 9–10.",
     bars: [i7, i7, i7, i7, iv7, iv7, i7, i7, bVI7, V7, i7, V7],
     defaultScale: "minor-blues",
   },
 ];
 
 export type ScaleId = "minor-pent" | "major-pent" | "minor-blues";
-export const SCALES: { id: ScaleId; label: string; intervals: readonly number[]; blueNote?: number }[] = [
-  { id: "minor-pent", label: "Minor pentatonic", intervals: [0, 3, 5, 7, 10] },
-  { id: "major-pent", label: "Major pentatonic", intervals: [0, 2, 4, 7, 9] },
-  { id: "minor-blues", label: "Minor blues", intervals: [0, 3, 5, 6, 7, 10], blueNote: 6 },
+export const SCALES: { id: ScaleId; intervals: readonly number[]; blueNote?: number }[] = [
+  { id: "minor-pent", intervals: [0, 3, 5, 7, 10] },
+  { id: "major-pent", intervals: [0, 2, 4, 7, 9] },
+  { id: "minor-blues", intervals: [0, 3, 5, 6, 7, 10], blueNote: 6 },
 ];
 
 export function chordName(key: BluesKey, slot: ChordSlot): string {

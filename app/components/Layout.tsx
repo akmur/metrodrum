@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router";
 import Navbar from "@/components/Navbar";
@@ -5,6 +6,7 @@ import BottomNav from "@/components/BottomNav";
 import { LAST_PAGE_KEY } from "@/lib/storage-keys";
 
 export default function AppLayout() {
+  const { t } = useI18n();
   const { pathname, search } = useLocation();
 
   // Remember the last practice page so Home can offer "Continue".
@@ -20,7 +22,7 @@ export default function AppLayout() {
         <Outlet />
       </main>
       <footer className="py-4 pb-24 sm:pb-4 text-center text-sm" style={{ color: "rgb(64 78 96)" }}>
-        Vibecoded by{" "}
+        {t.footer}{" "}
         <a
           href="https://ale.muraro.xyz"
           className="underline"

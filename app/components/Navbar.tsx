@@ -1,14 +1,16 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { Link, NavLink } from "react-router";
 import { useTheme } from "@/providers/ThemeProvider";
 import MonitorControl from "@/components/MonitorControl";
 import InstrumentToggle from "@/components/InstrumentToggle";
+import LanguageToggle from "@/components/LanguageToggle";
 
 const LINKS = [
-  { to: "/rhythm",    label: "Rhythm" },
-  { to: "/fretboard", label: "Fretboard" },
-  { to: "/blues",     label: "Blues" },
-  { to: "/tuner",     label: "Tuner" },
-];
+  { to: "/rhythm",    key: "rhythm" },
+  { to: "/fretboard", key: "fretboard" },
+  { to: "/blues",     key: "blues" },
+  { to: "/tuner",     key: "tuner" },
+] as const;
 
 function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) {
   return (
@@ -30,24 +32,25 @@ function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: 
 
 export default function Navbar() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useI18n();
 
   return (
     <nav className="border-b border-gray-200 dark:border-[#23262f] bg-white dark:bg-gray-950">
-      <div className="flex items-center justify-between px-6 py-3">
+      <div className="flex items-center justify-between gap-2 px-3 sm:px-6 py-3">
         <div className="flex items-center gap-6">
-          <Link to="/" className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900 dark:text-white">
+          <Link to="/" aria-label="MetroDrum" className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900 dark:text-white">
             <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden className="text-blue-500">
               <path d="M9 25 L12 4 H16 L19 25 Z" /><path d="M14 20 L19 8" /><circle cx="19" cy="8" r="1.6" fill="currentColor" />
             </svg>
-            MetroDrum
+            <span className="hidden min-[440px]:inline">MetroDrum</span>
           </Link>
           {/* Desktop links */}
           <div className="hidden sm:flex gap-1">
-            {LINKS.map(l => <NavItem key={l.to} to={l.to} label={l.label} />)}
+            {LINKS.map(l => <NavItem key={l.to} to={l.to} label={t.nav[l.key]} />)}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1 sm:gap-2">
           {/* Guitar / Bass — applies to every page */}
           <InstrumentToggle />
           {/* Input monitoring — available on every page */}
@@ -55,7 +58,7 @@ export default function Navbar() {
           {/* Theme toggle */}
           <button
             onClick={toggleTheme}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            aria-label={theme === "dark" ? t.nav.toLight : t.nav.toDark}
             className="rounded-lg p-2 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
           >
             {theme === "dark" ? (
@@ -64,6 +67,7 @@ export default function Navbar() {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z" /></svg>
             )}
           </button>
+          <LanguageToggle />
         </div>
       </div>
     </nav>

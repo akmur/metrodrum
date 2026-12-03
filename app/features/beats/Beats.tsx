@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import BpmControl from "@/components/BpmControl";
 import { usePersistentState } from "@/hooks/usePersistentState";
@@ -9,6 +10,7 @@ import { beats } from "virtual:beats-manifest";
 import { decodeAudio, nearestFile, stretchBuffer, trimBuffer } from "./audio-utils";
 
 export default function Beats() {
+  const { t } = useI18n();
   const { isAudioStarted, startAudio } = useAudio();
 
   const [beatSlug, setBeatSlug] = usePersistentState<string>(
@@ -126,16 +128,16 @@ export default function Beats() {
 
         {beats.length === 0 ? (
           <p className="text-center text-sm text-gray-400 dark:text-gray-500 py-6">
-            No beats found in /samples/beats.
+            {t.beats.none}
           </p>
         ) : (
           <>
             {/* Beat selector */}
             <fieldset className="flex flex-col gap-3">
               <legend className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider mb-1">
-                Beat
+                {t.beats.beat}
               </legend>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" role="radiogroup" aria-label="Select a beat">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" role="radiogroup" aria-label={t.beats.select}>
                 {beats.map(b => {
                   const bpms = b.files.map(f => f.bpm);
                   const active = b.slug === beat?.slug;
@@ -153,7 +155,7 @@ export default function Beats() {
                     >
                       <span className="font-display text-xl font-semibold capitalize text-gray-900 dark:text-white">{b.name}</span>
                       <span className="text-xs text-gray-500 dark:text-gray-400">
-                        {b.bars} {b.bars === 1 ? "bar" : "bars"} · {Math.min(...bpms)}–{Math.max(...bpms)} BPM
+                        {t.beats.bars(b.bars)} · {Math.min(...bpms)}–{Math.max(...bpms)} BPM
                       </span>
                     </button>
                   );
@@ -174,14 +176,14 @@ export default function Beats() {
             <button
               onClick={togglePlay}
               disabled={loading || !loopBufferRef.current || beats.length === 0}
-              aria-label={isPlaying ? "Stop beat" : "Play beat"}
+              aria-label={isPlaying ? t.beats.stopAria : t.beats.playAria}
               className={`w-full rounded-2xl py-4 text-xl font-bold shadow-lg transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none disabled:active:scale-100 ${
                 isPlaying
                   ? "bg-red-500 text-white hover:bg-red-600 shadow-red-500/20"
                   : "bg-indigo-500 text-[#1a1204] hover:bg-indigo-600 shadow-indigo-500/20"
               }`}
             >
-              {loading ? "Loading…" : isPlaying ? "Stop" : "Play"}
+              {loading ? t.common.loading : isPlaying ? t.common.stop : t.common.play}
             </button>
             {loading && (
               <div className="h-1 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" aria-hidden>

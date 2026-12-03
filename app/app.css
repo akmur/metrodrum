@@ -63,3 +63,11 @@ h3 {
 [class*="bg-indigo-600"].text-white {
   color: #1a1204;
 }
+
+/* Show the pointer (hand) cursor on everything clickable. */
+@layer base {
+  :is(button, [role="button"], select, summary, input[type="checkbox"], input[type="range"], input[type="radio"]):not(:disabled),
+  label:has(input:is([type="checkbox"], [type="radio"]):not(:disabled)) {
+    cursor: pointer;
+  }
+}

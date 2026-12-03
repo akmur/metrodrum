@@ -1,3 +1,4 @@
+import { useI18n } from "@/i18n/I18nProvider";
 import type { ChordDef } from "./chord-data";
 
 interface Props {
@@ -22,6 +23,7 @@ const FH = IH / FRETS_SHOWN;
 const R = 8;
 
 export default function ChordDiagram({ chord, onClick, size = 1 }: Props) {
+  const { t } = useI18n();
   const startFret = 1;
   const w = W * size;
   const h = H * size;
@@ -29,7 +31,7 @@ export default function ChordDiagram({ chord, onClick, size = 1 }: Props) {
   return (
     <button
       onClick={onClick}
-      aria-label={`${chord.name} chord`}
+      aria-label={t.chords.aria(t.note(chord.name))}
       className="flex flex-col items-center gap-1 p-3 rounded-2xl bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-md transition-all active:scale-95 cursor-pointer"
     >
       <svg
@@ -46,7 +48,7 @@ export default function ChordDiagram({ chord, onClick, size = 1 }: Props) {
           fontWeight="bold"
           className="fill-gray-800 dark:fill-gray-100"
         >
-          {chord.name}
+          {t.note(chord.name)}
         </text>
 
         {/* Mute / Open markers above nut */}

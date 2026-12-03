@@ -12,6 +12,7 @@ import { AudioProvider } from "@/providers/AudioProvider";
 import { InputProvider } from "@/providers/InputProvider";
 import { InstrumentProvider } from "@/providers/InstrumentProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
+import { I18nProvider, MESSAGES, detectLang } from "@/i18n/I18nProvider";
 import "./app.css";
 
 export const meta: Route.MetaFunction = () => [
@@ -57,27 +58,30 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <ThemeProvider>
-      <AudioProvider>
-        <InputProvider>
-          <InstrumentProvider>
-            <Outlet />
-          </InstrumentProvider>
-        </InputProvider>
-      </AudioProvider>
+      <I18nProvider>
+        <AudioProvider>
+          <InputProvider>
+            <InstrumentProvider>
+              <Outlet />
+            </InstrumentProvider>
+          </InputProvider>
+        </AudioProvider>
+      </I18nProvider>
     </ThemeProvider>
   );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  const t = MESSAGES[detectLang()];
+  let message = t.error.oops;
+  let details = t.error.unexpected;
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
+    message = error.status === 404 ? "404" : t.error.title;
     details =
       error.status === 404
-        ? "The requested page could not be found."
+        ? t.error.notFound
         : error.statusText || details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
