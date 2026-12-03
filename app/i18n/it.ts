@@ -26,6 +26,22 @@ export const it: Messages = {
     toDark: "Passa al tema scuro",
   },
   footer: "Vibecodato da",
+  cookie: {
+    aria: "Avviso sui cookie",
+    message: "Niente cookie di tracciamento: solo statistiche anonime sulle visite e le tue impostazioni salvate su questo dispositivo.",
+    link: "Privacy",
+    ok: "Ho capito",
+  },
+  privacy: {
+    title: "Privacy e cookie",
+    sections: [
+      { heading: "Chi gestisce il sito", body: "MetroDrum è un progetto personale di Alessandro Muraro. Puoi contattarlo tramite il sito indicato in fondo." },
+      { heading: "Statistiche sulle visite", body: "Il sito usa Vercel Web Analytics, senza cookie di terze parti. Registra orario, pagina, provenienza, posizione approssimativa, tipo di dispositivo e browser. I visitatori sono distinti tramite un hash ricavato dalla richiesta, scartato dopo 24 ore." },
+      { heading: "Dati sul tuo dispositivo", body: "Impostazioni, statistiche di studio, chiusura di questo avviso ed eventuali profili NAM caricati restano nella memoria del browser. Cancellando i dati del sito vengono rimossi." },
+      { heading: "Microfono", body: "L'audio in ingresso è elaborato nel browser per l'ascolto e il riconoscimento delle note. MetroDrum non lo registra e non lo invia." },
+      { heading: "Terze parti", body: "Il sito è ospitato da Vercel e carica i font da Google Fonts: entrambi ricevono dati tecnici come il tuo indirizzo IP." },
+    ],
+  },
   error: {
     oops: "Ops!",
     title: "Errore",

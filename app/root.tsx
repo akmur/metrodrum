@@ -6,6 +6,7 @@ import {
   Scripts,
   ScrollRestoration,
 } from "react-router";
+import { Analytics } from "@vercel/analytics/react";
 
 import type { Route } from "./+types/root";
 import { AudioProvider } from "@/providers/AudioProvider";
@@ -14,6 +15,15 @@ import { InstrumentProvider } from "@/providers/InstrumentProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import { I18nProvider, MESSAGES, detectLang } from "@/i18n/I18nProvider";
 import "./app.css";
+
+// Set localStorage "va-disable" on your own devices to keep your visits out of the stats.
+function skipOwnVisits<T>(event: T): T | null {
+  try {
+    return window.localStorage.getItem("va-disable") ? null : event;
+  } catch {
+    return event;
+  }
+}
 
 export const meta: Route.MetaFunction = () => [
   { title: "Metrodrum" },
@@ -67,6 +77,7 @@ export default function App() {
           </InputProvider>
         </AudioProvider>
       </I18nProvider>
+      <Analytics beforeSend={skipOwnVisits} />
     </ThemeProvider>
   );
 }

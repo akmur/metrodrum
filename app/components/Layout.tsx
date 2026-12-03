@@ -1,8 +1,9 @@
 import { useI18n } from "@/i18n/I18nProvider";
 import { useEffect } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 import Navbar from "@/components/Navbar";
 import BottomNav from "@/components/BottomNav";
+import CookieNotice from "@/components/CookieNotice";
 import { LAST_PAGE_KEY } from "@/lib/storage-keys";
 
 export default function AppLayout() {
@@ -11,7 +12,7 @@ export default function AppLayout() {
 
   // Remember the last practice page so Home can offer "Continue".
   useEffect(() => {
-    if (pathname === "/") return;
+    if (pathname === "/" || pathname === "/privacy") return;
     try { window.localStorage.setItem(LAST_PAGE_KEY, pathname + search); } catch { /* ignore */ }
   }, [pathname, search]);
 
@@ -30,7 +31,10 @@ export default function AppLayout() {
         >
           Alessandro Muraro
         </a>
+        {" · "}
+        <Link to="/privacy" className="underline">{t.cookie.link}</Link>
       </footer>
+      <CookieNotice />
       <BottomNav />
     </div>
   );

@@ -19,6 +19,22 @@ export const en = {
     toDark: "Switch to dark mode",
   },
   footer: "Vibecoded by",
+  cookie: {
+    aria: "Cookie notice",
+    message: "No tracking cookies here: just anonymous visit statistics and your settings saved on this device.",
+    link: "Privacy",
+    ok: "Got it",
+  },
+  privacy: {
+    title: "Privacy and cookies",
+    sections: [
+      { heading: "Who runs this site", body: "MetroDrum is a personal project by Alessandro Muraro. You can get in touch through the website linked below." },
+      { heading: "Visit statistics", body: "The site uses Vercel Web Analytics, without third-party cookies. It records the time, the page, the referrer, an approximate location, and the device and browser type. Visitors are told apart by a hash created from the request, discarded after 24 hours." },
+      { heading: "Data on your device", body: "Settings, practice stats, this notice's dismissal and any NAM profile you load are kept in your browser's storage. Clearing the site data removes them." },
+      { heading: "Microphone", body: "Audio from your input is processed in your browser to monitor and detect notes. MetroDrum does not record or upload it." },
+      { heading: "Third parties", body: "The site is hosted by Vercel and loads its fonts from Google Fonts, so both receive technical data such as your IP address." },
+    ],
+  },
   error: {
     oops: "Oops!",
     title: "Error",
