@@ -9,6 +9,7 @@ const LINKS = [
   { to: "/rhythm",    key: "rhythm" },
   { to: "/fretboard", key: "fretboard" },
   { to: "/blues",     key: "blues" },
+  { to: "/wheel",     key: "wheel" },
   { to: "/tuner",     key: "tuner" },
 ] as const;
 

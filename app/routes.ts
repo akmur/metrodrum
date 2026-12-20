@@ -11,6 +11,7 @@ export default [
     route("chords", "routes/chords.tsx"),
     route("triads", "routes/triads.tsx"),
     route("blues", "routes/blues.tsx"),
+    route("wheel", "routes/wheel.tsx"),
     route("tuner", "routes/tuner.tsx"),
     route("privacy", "routes/privacy.tsx"),
   ]),

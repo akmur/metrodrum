@@ -14,6 +14,7 @@ const TABS = [
   { to: "/fretboard", key: "fretboard" as const, end: false, icon: <><path d="M3 7h18M3 12h18M3 17h18" /><circle cx="9" cy="12" r="2.2" fill="currentColor" /></> },
   { to: "/blues", key: "blues" as const, end: false, icon: <><rect x="3" y="4" width="8" height="7" rx="2" /><rect x="13" y="4" width="8" height="7" rx="2" /><rect x="3" y="13" width="8" height="7" rx="2" /><rect x="13" y="13" width="8" height="7" rx="2" /></> },
   { to: "/tuner", key: "tuner" as const, end: false, icon: <><path d="M12 4v10" /><path d="M7 9a7 7 0 0 0 0 10M17 9a7 7 0 0 1 0 10" /><circle cx="12" cy="19" r="1.4" fill="currentColor" /></> },
+  { to: "/wheel", key: "wheel" as const, end: false, icon: <><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 4v5M12 15v5M4 12h5M15 12h5" /></> },
   { to: "/rhythm", key: "rhythm" as const, end: false, icon: <><path d="M8 21L10 3h4l2 18z" /><path d="M12 16l4-9" /></> },
 ];
 
