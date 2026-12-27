@@ -10,6 +10,7 @@ const LINKS = [
   { to: "/fretboard", key: "fretboard" },
   { to: "/blues",     key: "blues" },
   { to: "/wheel",     key: "wheel" },
+  { to: "/intervals", key: "intervals" },
   { to: "/tuner",     key: "tuner" },
 ] as const;
 
@@ -37,8 +38,8 @@ export default function Navbar() {
 
   return (
     <nav className="border-b border-gray-200 dark:border-[#23262f] bg-white dark:bg-gray-950">
-      <div className="flex items-center justify-between gap-2 px-3 sm:px-6 py-3">
-        <div className="flex items-center gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <Link to="/" aria-label="MetroDrum" className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-gray-900 dark:text-white">
             <svg width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" aria-hidden className="text-blue-500">
               <path d="M9 25 L12 4 H16 L19 25 Z" /><path d="M14 20 L19 8" /><circle cx="19" cy="8" r="1.6" fill="currentColor" />
@@ -46,12 +47,12 @@ export default function Navbar() {
             <span className="hidden min-[440px]:inline">MetroDrum</span>
           </Link>
           {/* Desktop links */}
-          <div className="hidden sm:flex gap-1">
+          <div className="hidden sm:flex flex-wrap gap-1">
             {LINKS.map(l => <NavItem key={l.to} to={l.to} label={t.nav[l.key]} />)}
           </div>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {/* Guitar / Bass — applies to every page */}
           <InstrumentToggle />
           {/* Input monitoring — available on every page */}

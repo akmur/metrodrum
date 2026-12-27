@@ -90,6 +90,21 @@ function TunerArt() {
   );
 }
 
+function IntervalsArt() {
+  return (
+    <svg viewBox="0 0 200 64" width="100%" height="64" aria-hidden>
+      <rect x="10" y="18" width="52" height="28" rx="7" fill="#ffb547" />
+      <rect x="74" y="18" width="52" height="28" rx="7" fill="#262A36" />
+      <rect x="138" y="18" width="52" height="28" rx="7" fill="#4adbc8" />
+      <g fontSize="15" fontWeight="700" textAnchor="middle" dominantBaseline="central">
+        <text x="36" y="33" fill="#1a1204">1</text>
+        <text x="100" y="33" fill="#c9cdd8">♭7</text>
+        <text x="164" y="33" fill="#06231f">5</text>
+      </g>
+    </svg>
+  );
+}
+
 /* ---------- page data ---------- */
 
 interface PracticeCard {
@@ -148,6 +163,12 @@ export default function Home() {
       description: t.home.bluesDesc(instrument),
       art: <BluesArt />,
       chips: [t.home.keyOf(t.note(bluesKey)), t.blues.progressions[bluesProg.id].name, `${bluesBpm} BPM`],
+    },
+    {
+      to: "/intervals", title: t.home.intervalsTitle, kicker: t.home.train,
+      description: t.home.intervalsDesc,
+      art: <IntervalsArt />,
+      chips: ["Blues"],
     },
     {
       to: "/rhythm?mode=click", title: t.home.clickTitle, kicker: t.home.keepTime,
